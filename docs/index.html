@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>San José Public Safety Dashboard</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/mountable@0.74.0/build/stlite.css" />
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #0a0f1a; }
+    #root { height: 100vh; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@stlite/mountable@0.74.0/build/stlite.js"></script>
+  <script>
+    stlite.mount(
+      {
+        requirements: ["plotly", "pandas", "numpy"],
+        entrypoint: "app_static.py",
+        files: {
+          "app_static.py":    { url: "./app_static.py" },
+          "data/meta.json":   { url: "./data/meta.json" },
+          "data/fire.json":   { url: "./data/fire.json" },
+          "data/police.json": { url: "./data/police.json" },
+          "data/sr311.json":  { url: "./data/sr311.json" }
+        }
+      },
+      document.getElementById("root")
+    );
+  </script>
+</body>
+</html>
