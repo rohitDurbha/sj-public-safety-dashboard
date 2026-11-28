@@ -333,7 +333,9 @@ FIRE_URLS = {
     2020: "https://data.sanjoseca.gov/dataset/8160209b-6da1-44d2-802b-c156a4b6feaf/resource/c23db08c-6df9-41be-a08c-1d00f9b01dcf/download/san-jose-fire-incidents-data-2020.csv",
     2021: "https://data.sanjoseca.gov/dataset/8160209b-6da1-44d2-802b-c156a4b6feaf/resource/4b8be3ec-3bbd-446a-9f37-af0143d2b808/download/sanjosefireincidentdata_2021.csv",
     2022: "https://data.sanjoseca.gov/dataset/8160209b-6da1-44d2-802b-c156a4b6feaf/resource/545910d5-f787-4dc5-821d-b8fd64cd7cfc/download/sanjosefireincidentdata_2022.csv",
+    2023: "https://data.sanjoseca.gov/dataset/8160209b-6da1-44d2-802b-c156a4b6feaf/resource/5c8dc717-1738-49e1-b063-10afd38d9423/download/sanjosefireincidentdata-2023.csv",
     2024: "https://data.sanjoseca.gov/dataset/8160209b-6da1-44d2-802b-c156a4b6feaf/resource/bf5cfcb6-c2b3-460f-be93-24d18e9ef793/download/sanjosefireincidentdata-2024.csv",
+    2025: "https://data.sanjoseca.gov/dataset/8160209b-6da1-44d2-802b-c156a4b6feaf/resource/870c9ed5-bab3-403e-8cf1-c234c15ac7c5/download/sanjosefireincidentdata-2025.csv",
 }
 
 POLICE_QUARTERLY_BASE = "https://data.sanjoseca.gov/dataset/c414a023-8e2c-4ed0-a0e0-2731913161a1/resource/{rid}/download/{fname}"
@@ -985,9 +987,11 @@ with tab_fire:
             if "yearly" in fire_stats and "medical" in fire_stats["yearly"].columns:
                 d = fire_stats["yearly"]
                 fig = go.Figure()
-                fig.add_trace(go.Scatter(x=d["year"], y=d["medical"], name="Medical", stackgroup="one", fillcolor="rgba(59,130,246,0.4)", line=dict(color=COLORS["medical"])))
-                fig.add_trace(go.Scatter(x=d["year"], y=d.get("fire_other", 0), name="Fire", stackgroup="one", fillcolor="rgba(239,68,68,0.4)", line=dict(color=COLORS["fire"])))
-                fig.add_trace(go.Scatter(x=d["year"], y=d.get("other", 0), name="Other", stackgroup="one", fillcolor="rgba(245,158,11,0.3)", line=dict(color=COLORS["accent"])))
+                def _safe(col):
+                    return d[col] if col in d.columns else pd.Series([0]*len(d), index=d.index)
+                fig.add_trace(go.Scatter(x=d["year"], y=_safe("medical"), name="Medical", stackgroup="one", fillcolor="rgba(59,130,246,0.4)", line=dict(color=COLORS["medical"])))
+                fig.add_trace(go.Scatter(x=d["year"], y=_safe("fire_other"), name="Fire", stackgroup="one", fillcolor="rgba(239,68,68,0.4)", line=dict(color=COLORS["fire"])))
+                fig.add_trace(go.Scatter(x=d["year"], y=_safe("other"), name="Other", stackgroup="one", fillcolor="rgba(245,158,11,0.3)", line=dict(color=COLORS["accent"])))
                 apply_chart_style(fig, 300)
                 st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
             else:
@@ -1004,8 +1008,10 @@ with tab_fire:
                 d = fire_stats["hourly"]
                 fig = go.Figure()
                 if "medical" in d.columns:
-                    fig.add_trace(go.Scatter(x=d["hour"], y=d["medical"], name="Medical", stackgroup="one", fillcolor="rgba(59,130,246,0.5)", line=dict(color=COLORS["medical"])))
-                    fig.add_trace(go.Scatter(x=d["hour"], y=d.get("fire_other", 0), name="Fire", stackgroup="one", fillcolor="rgba(239,68,68,0.5)", line=dict(color=COLORS["fire"])))
+                    def _safe_h(col):
+                        return d[col] if col in d.columns else pd.Series([0]*len(d), index=d.index)
+                    fig.add_trace(go.Scatter(x=d["hour"], y=_safe_h("medical"), name="Medical", stackgroup="one", fillcolor="rgba(59,130,246,0.5)", line=dict(color=COLORS["medical"])))
+                    fig.add_trace(go.Scatter(x=d["hour"], y=_safe_h("fire_other"), name="Fire", stackgroup="one", fillcolor="rgba(239,68,68,0.5)", line=dict(color=COLORS["fire"])))
                 else:
                     fig.add_trace(go.Scatter(x=d["hour"], y=d["incidents"], name="All", fill="tozeroy", fillcolor="rgba(239,68,68,0.3)", line=dict(color=COLORS["fire"])))
                 fig.update_xaxes(title_text="Hour of Day")
@@ -1367,13 +1373,13 @@ with tab_ai:
     st.markdown("""
     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
         <span style="background:#1e293b; border:1px solid #334155; border-radius:16px; padding:6px 14px; font-family:'JetBrains Mono',monospace; font-size:11px; color:#94a3b8;">
-            💡 "What are the top 5 fire stations with the slowest response times?"
+            💡 &quot;What are the top 5 fire stations with the slowest response times?&quot;
         </span>
         <span style="background:#1e293b; border:1px solid #334155; border-radius:16px; padding:6px 14px; font-family:'JetBrains Mono',monospace; font-size:11px; color:#94a3b8;">
-            💡 "Show police call types by year as a bar chart"
+            💡 &quot;Show police call types by year as a bar chart&quot;
         </span>
         <span style="background:#1e293b; border:1px solid #334155; border-radius:16px; padding:6px 14px; font-family:'JetBrains Mono',monospace; font-size:11px; color:#94a3b8;">
-            💡 "Which 311 categories take the longest to resolve?"
+            💡 &quot;Which 311 categories take the longest to resolve?&quot;
         </span>
     </div>
     """, unsafe_allow_html=True)
@@ -1500,7 +1506,7 @@ st.markdown("""
         <div>
             <div style="font-family:'JetBrains Mono',monospace; font-size:10px; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;">🔥 Fire Incidents</div>
             <a href="https://data.sanjoseca.gov/dataset/san-jose-fire-incidents" target="_blank">data.sanjoseca.gov/dataset/san-jose-fire-incidents</a>
-            <div style="font-size:11px; color:#475569; margin-top:4px;">2015–2024 · CSV/XLSX · Fire Dept</div>
+            <div style="font-size:11px; color:#475569; margin-top:4px;">2018–2025 · CSV/XLSX · Fire Dept</div>
         </div>
         <div>
             <div style="font-family:'JetBrains Mono',monospace; font-size:10px; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;">🚔 Police Calls for Service</div>
