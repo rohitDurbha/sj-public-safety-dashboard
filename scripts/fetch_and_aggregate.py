@@ -100,7 +100,19 @@ def fetch_fire_data():
             "received_dttm", "dispatch_dttm", "alarm_dt", "incident_dt",
             "alm_dttm", "alarm_datetime", "call_datetime", "event_date",
             "creation_date", "created_date", "open_dt",
+            "date_time_of_event", "event_datetime", "incident_datetime",
+            "call_received_datetime", "time_of_event",
         ])
+        # Compute response time from raw timestamps when no pre-computed column exists
+        resp_raw_col = normalize_col(df, ["dispatched_time", "dispatch_time"])
+        scene_raw_col = normalize_col(df, ["unit_on_scene_timestamp", "on_scene_timestamp",
+                                           "arrival_time", "unit_arrival_time"])
+        if resp_raw_col and scene_raw_col and "_response_min_computed" not in df.columns:
+            t_disp  = pd.to_datetime(df[resp_raw_col],  errors="coerce")
+            t_scene = pd.to_datetime(df[scene_raw_col], errors="coerce")
+            diff = (t_scene - t_disp).dt.total_seconds() / 60
+            # Only keep plausible values (1 sec to 60 min)
+            df["_response_min_computed"] = diff.where((diff > 0.017) & (diff < 60))
         if date_col:
             dt = parse_datetime(df, date_col)
             df["_month"] = dt.dt.month
@@ -182,6 +194,7 @@ def aggregate_fire(df):
         result["hourly"] = to_records(hourly.sort_values("hour"))
 
     resp_col    = normalize_col(df, [
+        "_response_min_computed",
         "response_min", "response_time", "resp_time", "unit_response_time",
         "response_time_min", "turnout_time", "travel_time", "chute_time",
     ])
