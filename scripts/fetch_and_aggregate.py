@@ -46,6 +46,7 @@ SR311_URLS = {
     2024: ("ac55d3cd-b4fe-4f96-bf12-4ce3191c8bd4", "311-service-requests-2024.csv"),
 }
 
+
 def fetch_csv(url, timeout=60):
     try:
         resp = requests.get(url, headers=HEADERS, timeout=timeout, allow_redirects=True)
@@ -56,28 +57,50 @@ def fetch_csv(url, timeout=60):
         print(f"  SKIP {url}: {e}", file=sys.stderr)
         return None
 
+
 def normalize_col(df, candidates):
-    lower = {c.lower(): c for c in df.columns}
+    lower = {c.lower().strip().replace(" ", "_"): c for c in df.columns}
+    # also map with spaces preserved
+    lower_space = {c.lower().strip(): c for c in df.columns}
     for c in candidates:
-        if c.lower() in lower:
-            return lower[c.lower()]
+        key = c.lower().replace(" ", "_")
+        if key in lower:
+            return lower[key]
+        key_space = c.lower()
+        if key_space in lower_space:
+            return lower_space[key_space]
     return None
+
 
 def parse_datetime(df, col):
     return pd.to_datetime(df[col], errors="coerce", infer_datetime_format=True)
 
+
 def to_records(df):
-    return [{k: (None if (isinstance(v, float) and pd.isna(v)) else v) for k, v in row.items()} for row in df.to_dict("records")]
+    return [
+        {k: (None if (isinstance(v, float) and pd.isna(v)) else v) for k, v in row.items()}
+        for row in df.to_dict("records")
+    ]
+
 
 def fetch_fire_data():
     frames = []
+    logged_cols = False
     for year, url in FIRE_URLS.items():
         print(f"  Fetching fire {year}…")
         df = fetch_csv(url)
         if df is None:
             continue
+        if not logged_cols:
+            print(f"  [debug] fire columns: {list(df.columns)}", file=sys.stderr)
+            logged_cols = True
         df["_year"] = year
-        date_col = normalize_col(df, ["alarm_dttm", "alarm_date", "incident_date", "date"])
+        date_col = normalize_col(df, [
+            "alarm_dttm", "alarm_date", "incident_date", "date", "call_date",
+            "received_dttm", "dispatch_dttm", "alarm_dt", "incident_dt",
+            "alm_dttm", "alarm_datetime", "call_datetime", "event_date",
+            "creation_date", "created_date", "open_dt",
+        ])
         if date_col:
             dt = parse_datetime(df, date_col)
             df["_month"] = dt.dt.month
@@ -87,40 +110,110 @@ def fetch_fire_data():
         return pd.DataFrame()
     return pd.concat(frames, ignore_index=True)
 
+
 def aggregate_fire(df):
     if df.empty:
         return {}
     result = {}
-    type_col = normalize_col(df, ["incident_type", "call_type", "type"])
+
+    type_col = normalize_col(df, [
+        "incident_type", "call_type", "type", "type_desc", "call_type_desc",
+        "event_type", "incident_type_description", "final_incident_type",
+        "situation_found", "call_type_final", "call_final_disposition",
+        "incident_description", "category",
+    ])
+
     if type_col:
         s = df[type_col].str.upper().fillna("OTHER")
         df = df.copy()
-        df["_medical"] = s.str.contains("MEDICAL", na=False).astype(int)
-        df["_fire_other"] = (s.str.contains("FIRE", na=False) & ~s.str.contains("MEDICAL", na=False)).astype(int)
-        df["_other"] = (~s.str.contains("MEDICAL", na=False) & ~s.str.contains("FIRE", na=False)).astype(int)
-    yearly = df.groupby("_year").agg(total=("_year", "size")).reset_index().rename(columns={"_year": "year"})
+        df["_medical"]   = s.str.contains("MEDICAL|EMS|AMBULANCE", na=False).astype(int)
+        df["_fire_other"] = (
+            s.str.contains("FIRE", na=False) & ~s.str.contains("MEDICAL|EMS", na=False)
+        ).astype(int)
+        df["_other"] = (
+            ~s.str.contains("MEDICAL|EMS|AMBULANCE|FIRE", na=False)
+        ).astype(int)
+
+    yearly = (
+        df.groupby("_year")
+        .agg(total=("_year", "size"))
+        .reset_index()
+        .rename(columns={"_year": "year"})
+    )
     if type_col:
-        ty = df.groupby("_year").agg(medical=("_medical", "sum"), fire_other=("_fire_other", "sum"), other=("_other", "sum")).reset_index().rename(columns={"_year": "year"})
+        ty = (
+            df.groupby("_year")
+            .agg(medical=("_medical", "sum"),
+                 fire_other=("_fire_other", "sum"),
+                 other=("_other", "sum"))
+            .reset_index()
+            .rename(columns={"_year": "year"})
+        )
         yearly = yearly.merge(ty, on="year", how="left")
     result["yearly"] = to_records(yearly.sort_values("year"))
+
+    # Monthly aggregation
+    if "_month" in df.columns:
+        monthly = (
+            df.groupby(["_year", "_month"])
+            .size()
+            .reset_index(name="count")
+        )
+        monthly.columns = ["year", "month", "count"]
+        result["monthly"] = to_records(monthly.sort_values(["year", "month"]))
+
     if "_hour" in df.columns and type_col:
-        hourly = df.groupby("_hour").agg(medical=("_medical", "sum"), fire_other=("_fire_other", "sum"), other=("_other", "sum")).reset_index().rename(columns={"_hour": "hour"})
+        hourly = (
+            df.groupby("_hour")
+            .agg(medical=("_medical", "sum"),
+                 fire_other=("_fire_other", "sum"),
+                 other=("_other", "sum"))
+            .reset_index()
+            .rename(columns={"_hour": "hour"})
+        )
         result["hourly"] = to_records(hourly.sort_values("hour"))
-    resp_col = normalize_col(df, ["response_min", "response_time", "resp_time"])
-    station_col = normalize_col(df, ["station", "fire_station"])
+    elif "_hour" in df.columns:
+        hourly = (
+            df.groupby("_hour")
+            .size()
+            .reset_index(name="total")
+            .rename(columns={"_hour": "hour"})
+        )
+        result["hourly"] = to_records(hourly.sort_values("hour"))
+
+    resp_col    = normalize_col(df, [
+        "response_min", "response_time", "resp_time", "unit_response_time",
+        "response_time_min", "turnout_time", "travel_time", "chute_time",
+    ])
+    station_col = normalize_col(df, [
+        "station", "fire_station", "station_area", "unit_station", "station_number",
+    ])
     if resp_col and station_col:
         df[resp_col] = pd.to_numeric(df[resp_col], errors="coerce")
-        st_stats = df.groupby(station_col).agg(avg_response=(resp_col, "mean"), incidents=(resp_col, "size")).reset_index()
+        st_stats = (
+            df.groupby(station_col)
+            .agg(avg_response=(resp_col, "mean"), incidents=(resp_col, "size"))
+            .reset_index()
+        )
         st_stats = st_stats[st_stats["incidents"] > 50]
         st_stats["avg_response"] = st_stats["avg_response"].round(1)
-        result["station_response"] = to_records(st_stats.rename(columns={station_col: "station"}).sort_values("avg_response"))
+        result["station_response"] = to_records(
+            st_stats.rename(columns={station_col: "station"}).sort_values("avg_response")
+        )
+
     if type_col:
         top_types = df[type_col].value_counts().head(20).reset_index()
         top_types.columns = ["type", "count"]
         result["incident_types"] = to_records(top_types)
+
     years = sorted(df["_year"].dropna().unique().tolist())
-    result["meta"] = {"coverage": f"{min(years)}–{max(years)}" if years else "unknown", "total_records": len(df), "last_updated": datetime.utcnow().strftime("%Y-%m-%d")}
+    result["meta"] = {
+        "coverage": f"{min(years)}–{max(years)}" if years else "unknown",
+        "total_records": len(df),
+        "last_updated": datetime.utcnow().strftime("%Y-%m-%d"),
+    }
     return result
+
 
 def fetch_police_data():
     frames = []
@@ -136,30 +229,55 @@ def fetch_police_data():
         return pd.DataFrame()
     return pd.concat(frames, ignore_index=True)
 
+
 def aggregate_police(df):
     if df.empty:
         return {}
     result = {}
-    type_col = normalize_col(df, ["call_type", "type_desc", "type", "event_type"])
+
+    type_col = normalize_col(df, [
+        "call_type", "type_desc", "type", "event_type", "call_type_desc",
+        "incident_type", "call_description", "final_call_type", "call_type_final",
+        "cad_call_type", "call_nature",
+    ])
     if type_col:
         top = df[type_col].value_counts().head(20).reset_index()
         top.columns = ["type", "count"]
         result["call_types"] = to_records(top)
-    disp_col = normalize_col(df, ["disposition", "final_disposition", "dispo"])
+
+    disp_col = normalize_col(df, [
+        "disposition", "final_disposition", "dispo", "call_disposition",
+        "final_dispo", "unit_disposition", "event_disposition",
+    ])
     if disp_col:
         dispos = df[disp_col].value_counts().head(10).reset_index()
         dispos.columns = ["disposition", "count"]
         total = dispos["count"].sum()
         dispos["pct"] = (dispos["count"] / total * 100).round(1)
         result["dispositions"] = to_records(dispos)
-        result["cancel_rate"] = round(df[disp_col].str.upper().str.contains("CANCEL", na=False).sum() / len(df) * 100, 1)
-        result["no_report_rate"] = round(df[disp_col].str.upper().str.contains("NO REPORT", na=False).sum() / len(df) * 100, 1)
-    yearly = df.groupby("_year").size().reset_index(name="total").rename(columns={"_year": "year"})
+        result["cancel_rate"] = round(
+            df[disp_col].str.upper().str.contains("CANCEL", na=False).sum() / len(df) * 100, 1
+        )
+        result["no_report_rate"] = round(
+            df[disp_col].str.upper().str.contains("NO REPORT", na=False).sum() / len(df) * 100, 1
+        )
+
+    yearly = (
+        df.groupby("_year")
+        .size()
+        .reset_index(name="total")
+        .rename(columns={"_year": "year"})
+    )
     result["yearly"] = to_records(yearly.sort_values("year"))
     result["total_records"] = len(df)
     years = sorted(df["_year"].dropna().unique().tolist())
-    result["meta"] = {"coverage": f"{min(years)}–{max(years)}" if years else "unknown", "total_records": len(df), "last_updated": datetime.utcnow().strftime("%Y-%m-%d")}
+    result["meta"] = {
+        "coverage": f"{min(years)}–{max(years)}" if years else "unknown",
+        "total_records": len(df),
+        "last_updated": datetime.utcnow().strftime("%Y-%m-%d"),
+    }
     return result
+
 
 def fetch_311_data():
     frames = []
@@ -175,49 +293,83 @@ def fetch_311_data():
         return pd.DataFrame()
     return pd.concat(frames, ignore_index=True)
 
+
 def aggregate_311(df):
     if df.empty:
         return {}
     result = {}
-    cat_col = normalize_col(df, ["service_type", "category", "request_type", "service_name"])
+
+    cat_col = normalize_col(df, [
+        "service_type", "category", "request_type", "service_name",
+        "problem_category", "request_category", "service_request_type",
+        "sr_type", "call_reason", "call_type",
+    ])
     if cat_col:
         cats = df[cat_col].value_counts().head(20).reset_index()
         cats.columns = ["category", "count"]
         result["categories"] = to_records(cats)
-    dist_col = normalize_col(df, ["district", "council_district", "neighborhood"])
+
+    dist_col = normalize_col(df, [
+        "district", "council_district", "neighborhood", "geo_district",
+        "political_district", "supervisor_district", "planning_district",
+    ])
     if dist_col:
-        dist = df.groupby(dist_col).size().reset_index(name="count").rename(columns={dist_col: "district"}).sort_values("count", ascending=False)
+        dist = (
+            df.groupby(dist_col)
+            .size()
+            .reset_index(name="count")
+            .rename(columns={dist_col: "district"})
+            .sort_values("count", ascending=False)
+        )
         result["district"] = to_records(dist)
-    yearly = df.groupby("_year").size().reset_index(name="total").rename(columns={"_year": "year"})
+
+    yearly = (
+        df.groupby("_year")
+        .size()
+        .reset_index(name="total")
+        .rename(columns={"_year": "year"})
+    )
     result["yearly"] = to_records(yearly.sort_values("year"))
     result["total_records"] = len(df)
     years = sorted(df["_year"].dropna().unique().tolist())
-    result["meta"] = {"coverage": f"{min(years)}–{max(years)}" if years else "unknown", "total_records": len(df), "last_updated": datetime.utcnow().strftime("%Y-%m-%d")}
+    result["meta"] = {
+        "coverage": f"{min(years)}–{max(years)}" if years else "unknown",
+        "total_records": len(df),
+        "last_updated": datetime.utcnow().strftime("%Y-%m-%d"),
+    }
     return result
+
 
 def main():
     print("=== San José Public Safety Dashboard — Data Refresh ===")
-    fire_df = fetch_fire_data()
+
+    fire_df   = fetch_fire_data()
     fire_data = aggregate_fire(fire_df)
     print(f"  Fire: {len(fire_df)} rows, {fire_data.get('meta', {}).get('coverage', 'none')}")
-    police_df = fetch_police_data()
+
+    police_df   = fetch_police_data()
     police_data = aggregate_police(police_df)
     print(f"  Police: {len(police_df)} rows, {police_data.get('meta', {}).get('coverage', 'none')}")
-    sr311_df = fetch_311_data()
+
+    sr311_df   = fetch_311_data()
     sr311_data = aggregate_311(sr311_df)
     print(f"  311: {len(sr311_df)} rows, {sr311_data.get('meta', {}).get('coverage', 'none')}")
+
     meta = {
-        "last_updated": datetime.utcnow().strftime("%Y-%m-%d"),
-        "fire_coverage": fire_data.get("meta", {}).get("coverage", "unknown"),
+        "last_updated":    datetime.utcnow().strftime("%Y-%m-%d"),
+        "fire_coverage":   fire_data.get("meta", {}).get("coverage", "unknown"),
         "police_coverage": police_data.get("meta", {}).get("coverage", "unknown"),
-        "sr311_coverage": sr311_data.get("meta", {}).get("coverage", "unknown"),
+        "sr311_coverage":  sr311_data.get("meta", {}).get("coverage", "unknown"),
     }
+
     for name, data in [("meta", meta), ("fire", fire_data), ("police", police_data), ("sr311", sr311_data)]:
         path = OUT_DIR / f"{name}.json"
         with open(path, "w") as f:
             json.dump(data, f, separators=(",", ":"), default=str)
-        print(f"  Wrote {path} ({path.stat().st_size/1024:.1f} KB)")
+        print(f"  Wrote {path} ({path.stat().st_size / 1024:.1f} KB)")
+
     print("Done.")
+
 
 if __name__ == "__main__":
     main()
