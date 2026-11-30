@@ -12,6 +12,7 @@ permissions:
 jobs:
   fetch-and-commit:
     runs-on: ubuntu-latest
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
@@ -23,8 +24,8 @@ jobs:
       - name: Install dependencies
         run: pip install pandas requests
 
-      - name: Fetch and aggregate data
-        run: python scripts/fetch_and_aggregate.py
+      - name: Build city data
+        run: python scripts/build_data.py
 
       - name: Commit updated data files
         run: |
