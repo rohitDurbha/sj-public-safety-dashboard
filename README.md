@@ -1,65 +1,44 @@
-# San José Public Safety & Services Intelligence Dashboard
+# City Safety
 
 **Live site: https://rohitdurbha.github.io/sj-public-safety-dashboard/**
 
-The live site runs entirely in the browser using stlite (Streamlit + Pyodide).
-Data files are refreshed weekly by a GitHub Actions workflow and committed to the repository,
-so the browser never makes cross-origin requests to the data portal at runtime.
+City Safety compares public safety records across five American cities. It follows fire and medical calls, police calls for service, reported crimes and 311 requests for San José, San Francisco, Seattle, Chicago and New York. Every number is rebuilt each week from the public open data portals of those cities.
 
-A comprehensive multi-dataset analysis combining **Fire Incidents**, **Police Calls for Service**,
-and **311 Service Requests** from the City of San José Open Data Portal.
+The site started as a San José dashboard, and San José is still the city it knows best. It now places that data next to four peers so a reader can see what is typical and what stands out.
 
-## Datasets Used
+## What the site shows
 
-| Dataset | Source | Years |
-|---------|--------|-------|
-| Fire Incidents | [data.sanjoseca.gov/dataset/san-jose-fire-incidents](https://data.sanjoseca.gov/dataset/san-jose-fire-incidents) | 2018–2025 |
-| Police Calls for Service | [data.sanjoseca.gov/dataset/police-calls-for-service-quarterly](https://data.sanjoseca.gov/dataset/police-calls-for-service-quarterly) | 2021–2024 |
-| 311 Service Requests | [data.sanjoseca.gov/dataset/311-service-request-data](https://data.sanjoseca.gov/dataset/311-service-request-data) | 2019–2024 |
+| Measure | San José | San Francisco | Seattle | Chicago | New York |
+|---------|----------|---------------|---------|---------|----------|
+| Fire and EMS calls | 2016 on | 2016 on | 2016 on | not published | 2016 on |
+| Police calls for service | 2021 on | 2016 on | 2016 on | not published | 2018 on |
+| Reported crimes | not published | 2018 on | 2016 on | 2016 on | 2016 on |
+| 311 requests | 2017 on | 2016 on | 2016 on | 2019 on | 2020 on |
+| Response times | yes | yes | no | no | yes |
 
-## Local Development
+Each city page shows yearly totals, monthly trends, an hour by weekday grid of when calls arrive, the most common call types with their change from the year before, and response times where the city publishes arrival times. The compare page divides every count by the 2020 Census population, so cities of very different sizes can sit on one chart.
+
+## How it is built
+
+The `Refresh dashboard data` workflow runs `scripts/build_data.py` every Sunday morning. For the four Socrata portals the script asks the server to do the counting with SoQL, so only small grouped results travel over the network. San José publishes yearly CSV files instead, so the script finds every file through the CKAN catalog API and counts each one with pandas. New quarters and years appear on the site without any change to the code.
+
+The script writes one small JSON file per city into `docs/data/cities/` and a shared `docs/data/index.json`. The site in `docs/` is plain HTML, CSS and JavaScript with hand drawn SVG charts, so it loads in well under a second and has no build step. If one source fails during a refresh, the site keeps the previous numbers for that source and marks them as stale.
 
 ```bash
-# Clone the repo
-git clone https://github.com/rohitDurbha/sj-public-safety-dashboard.git
-cd sj-public-safety-dashboard
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Run the full app (live data fetched on load)
-streamlit run app.py
-
-# Or refresh the static data files and run locally
-python scripts/fetch_and_aggregate.py
-streamlit run docs/app_static.py
+pip install pandas requests
+python scripts/build_data.py              # rebuild every city
+python scripts/build_data.py seattle      # rebuild one city
+python scripts/build_data.py --index-only # rebuild the index from existing city files
+python scripts/probe_sources.py           # print schemas for every candidate dataset
+python -m http.server -d docs 8000        # preview the site locally
 ```
 
-The dashboard will open at `http://localhost:8501`.
+The original Streamlit app with the Gemini question tab still lives in `app.py` and runs with `streamlit run app.py`.
 
-## Architecture
+## Reading the numbers
 
-The repository has two modes:
-
-1. **Full app** (`app.py`): fetches data live from data.sanjoseca.gov on every load.
-   Includes a Gemini Q&A tab (requires entering an API key).
-
-2. **Static site** (`docs/app_static.py`): reads pre-aggregated JSON from `docs/data/`.
-   Runs in the browser via stlite. No API keys needed. No cross-origin requests.
-   Refreshed weekly by the `refresh-data` workflow.
-
-## GitHub Actions
-
-| Workflow | Schedule | Purpose |
-|----------|----------|---------|
-| Refresh dashboard data | Every Sunday | Fetches CSVs, computes aggregations, commits JSON |
-| Deploy GitHub Pages | On push to main (docs/) | Deploys static site to GitHub Pages |
+Cities define calls, crimes and requests in their own ways, and the `How it works` page on the site lists every difference that affects a comparison. The rates are best for spotting trends within a city, and the cross city charts are a starting point for questions more than a final ranking.
 
 ## License
 
-Analysis code: MIT
-Data: Creative Commons CC0 / CC-BY (San José Open Data Portal)
+The code is MIT licensed. The data comes from the open data portals of each city under their own open licenses.

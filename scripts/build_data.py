@@ -61,6 +61,7 @@ class Src:
     resp_seconds: tuple[str, str] | None = None  # (column, validity filter)
     resp_pair: tuple[str, str] | None = None  # (start column, end column)
     year_from: int = YEAR_FROM
+    top_drop: str | None = None  # category left out of the top list, used when a where filter is too slow there
 
     @property
     def page(self) -> str:
@@ -114,6 +115,7 @@ CITIES: list[dict] = [
             "police": Stream(
                 "Police calls for service",
                 [Src(SF, "2zdj-bwza", "received_datetime", "call_type_final_desc")],
+                note="Includes calls officers start themselves, such as passing calls and traffic stops.",
             ),
             "crime": Stream(
                 "Reported crimes",
@@ -137,7 +139,7 @@ CITIES: list[dict] = [
             ),
             "crime": Stream(
                 "Reported crimes",
-                [Src(SEA, "tazs-3rd5", "offense_date", "offense_category")],
+                [Src(SEA, "tazs-3rd5", "offense_date", "nibrs_offense_code_description")],
                 note="Counts NIBRS offense records.",
             ),
             "311": Stream(
@@ -163,6 +165,7 @@ CITIES: list[dict] = [
                         "sr_type",
                         where="sr_type != '311 INFORMATION ONLY CALL'",
                         year_from=2019,
+                        top_drop="311 INFORMATION ONLY CALL",
                     )
                 ],
                 note="Information only calls are left out so the count reflects service requests.",
@@ -204,6 +207,7 @@ CITIES: list[dict] = [
                     Src(NYC, "d6zx-ckhd", "create_date", "typ_desc", year_from=2018),
                     Src(NYC, "n2zq-pubd", "create_date", "typ_desc", year_from=2018),
                 ],
+                note="Includes officer initiated activity such as directed patrols and transit station checks, which makes the total much larger than in other cities.",
             ),
             "crime": Stream(
                 "Reported crimes",
@@ -250,13 +254,13 @@ class Agg:
         self.has_heat = self.has_heat or o.has_heat
 
 
-def soql(domain: str, ds: str, tries: int = 3, **params) -> list[dict]:
+def soql(domain: str, ds: str, tries: int = 4, **params) -> list[dict]:
     url = f"https://{domain}/resource/{ds}.json"
     params = {f"${k}": v for k, v in params.items()}
     params.setdefault("$limit", 50000)
     for i in range(tries):
         try:
-            r = requests.get(url, params=params, headers=H, timeout=600)
+            r = requests.get(url, params=params, headers=H, timeout=900)
             r.raise_for_status()
             return r.json()
         except Exception as e:  # noqa: BLE001
@@ -326,11 +330,12 @@ def agg_socrata(s: Src) -> Agg:
     if s.cat:
         for y in (LFY, LFY - 1):
             yw = f"{d} >= '{y}-01-01T00:00:00' AND {d} < '{y + 1}-01-01T00:00:00'"
+            tw = yw if s.top_drop else f"{base} AND {yw}"
             rows = soql(s.domain, s.ds, select=f"{s.cat} AS k, count(*) AS n",
-                        where=f"{base} AND {yw}", group=s.cat, order="n DESC", limit=80)
+                        where=tw, group=s.cat, order="n DESC", limit=80)
             for r in rows:
                 k = (r.get("k") or "").strip()
-                if k:
+                if k and k != s.top_drop:
                     a.top[y][k] += int(r["n"])
 
     if s.resp_seconds:
@@ -566,7 +571,9 @@ def build_city(c: dict) -> dict:
 
 def main(argv: list[str]) -> int:
     CITY_OUT.mkdir(parents=True, exist_ok=True)
-    wanted = [c for c in CITIES if not argv or c["slug"] in argv]
+    index_only = "--index-only" in argv
+    argv = [a for a in argv if not a.startswith("--")]
+    wanted = [] if index_only else [c for c in CITIES if not argv or c["slug"] in argv]
     with ThreadPoolExecutor(max_workers=5) as pool:
         built = list(pool.map(build_city, wanted))
     for city in built:
@@ -592,6 +599,8 @@ def main(argv: list[str]) -> int:
                     "last_date": v["last_date"],
                     "resp_median": (v.get("resp") or {}).get("median"),
                     "resp_year": (v.get("resp") or {}).get("year"),
+                    "resp_p90": (v.get("resp") or {}).get("p90"),
+                    "resp_def": (v.get("resp") or {}).get("def"),
                 }
                 for k, v in city["streams"].items()
             },
@@ -599,7 +608,7 @@ def main(argv: list[str]) -> int:
     (OUT / "index.json").write_text(json.dumps(index, separators=(",", ":"), ensure_ascii=False, sort_keys=True))
     failed = sum(len(c["errors"]) for c in built)
     log(f"done, {failed} stream errors")
-    return 0 if any(c["streams"] for c in built) else 1
+    return 0 if index_only or any(c["streams"] for c in built) else 1
 
 
 if __name__ == "__main__":
