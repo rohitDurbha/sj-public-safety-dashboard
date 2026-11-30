@@ -79,16 +79,18 @@
       setTimeout(() => { document.getElementById("splash-status").textContent = msg; }, ms)
     );
 
+    // Cache-bust data files so stale browser/CDN versions never block an update.
+    const _cv = new Date().toISOString().slice(0, 10).replace(/-/g, "");
     stlite.mount(
       {
         requirements: ["plotly", "pandas", "numpy"],
         entrypoint: "app_static.py",
         files: {
-          "app_static.py":    { url: "./app_static.py" },
-          "data/meta.json":   { url: "./data/meta.json" },
-          "data/fire.json":   { url: "./data/fire.json" },
-          "data/police.json": { url: "./data/police.json" },
-          "data/sr311.json":  { url: "./data/sr311.json" }
+          "app_static.py":    { url: `./app_static.py?v=${_cv}` },
+          "data/meta.json":   { url: `./data/meta.json?v=${_cv}` },
+          "data/fire.json":   { url: `./data/fire.json?v=${_cv}` },
+          "data/police.json": { url: `./data/police.json?v=${_cv}` },
+          "data/sr311.json":  { url: `./data/sr311.json?v=${_cv}` }
         }
       },
       document.getElementById("root")
