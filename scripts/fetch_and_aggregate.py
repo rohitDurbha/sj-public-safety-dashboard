@@ -73,7 +73,7 @@ def normalize_col(df, candidates):
 
 
 def parse_datetime(df, col):
-    return pd.to_datetime(df[col], errors="coerce", infer_datetime_format=True)
+    return pd.to_datetime(df[col], errors="coerce")
 
 
 def to_records(df):
