@@ -1,72 +1,68 @@
-# San José Public Safety Dashboard — Roadmap
+# City Safety — Roadmap
 
 ## Live link
 
 **https://rohitdurbha.github.io/sj-public-safety-dashboard/**
 
-The live site runs entirely in the browser using stlite (Streamlit + Pyodide).
-Data files in `docs/data/` are refreshed weekly by the `refresh-data` workflow
-and committed to the repository. The browser reads those files — it never makes
-cross-origin requests to the portal at runtime.
+The site is plain HTML, CSS and JavaScript with hand-drawn SVG charts. Data
+files in `docs/data/` are rebuilt every Sunday by the `refresh-data` workflow
+and committed to the repository. The browser reads those static JSON files and
+never makes cross-origin requests at runtime.
 
 ## Bugs found on the live site
 
-- Stacked area chart crashed when a column (fire_other, other) was absent because
-  `DataFrame.get(col, 0)` returns a scalar 0, which Plotly rejects. Fixed in
-  `docs/app_static.py` via `safe_series()` which returns a zero `pd.Series`
-  of the correct length. Same fix applied to main `app.py`.
+No open bugs as of December 2026.
 
 ## Completed work
 
-1. **GitHub Pages live link** — `docs/index.html` with stlite 0.74, `docs/app_static.py`
-   reads pre-aggregated JSON, `pages.yml` deploys on every push to main.
-2. **Weekly data refresh** — `refresh-data.yml` runs `scripts/fetch_and_aggregate.py`
-   every Sunday and commits updated `docs/data/*.json` files.
-3. **Expanded fire coverage** — added 2023 and 2025 resource IDs to both
-   `app.py` and `fetch_and_aggregate.py`. Fire now spans 2018–2025.
-4. **Stacked area chart bug fix** — `safe_series()` guard prevents scalar-0
-   crash when type columns are absent.
-5. **Data freshness badge** — header shows last-updated date and per-dataset
-   year ranges pulled from `docs/data/meta.json`.
+1. **Five-city static site** — rewrote the original Streamlit dashboard as a
+   dependency-free HTML/CSS/JS site with hand-drawn SVG charts, hash-based SPA
+   routing and Cal Sans / Geist Serif typography. Light and dark themes.
+2. **Socrata and CKAN data pipeline** — `scripts/build_data.py` aggregates
+   Socrata portals (SF, Seattle, Chicago, NYC) with SoQL and San José through
+   the CKAN package API. Writes per-city JSON and a shared index.
+3. **Weekly data refresh** — `refresh-data.yml` runs every Sunday and commits
+   updated data. `pages.yml` deploys on every push to main.
+4. **Response times** — median and 90th percentile response times for fire and
+   EMS, with histograms, for cities that publish arrival timestamps.
+5. **Per-capita comparison** — every count divided by the 2020 Census population
+   and shown as a rate per 1,000 residents.
+6. **Hour-by-weekday heatmaps** — when calls peak by day and hour, drawn for
+   the most recent full year.
+7. **Top call types** — the 12 most common categories with year-over-year change.
+8. **Santa Clara County expansion** — added Sheriff's Office crime data from
+   data.sccgov.org, covering unincorporated areas and contract cities.
 
 ## In progress
 
-6. **Expand police quarterly coverage** — current app has 4 quarters (2021-Q1,
-   2022-Q1, 2023-Q1, 2023-Q2). Full 2021-Q1 through 2024-Q4 coverage needs the
-   resource IDs for the 12 missing quarters from data.sanjoseca.gov.
-7. **Expand 311 coverage** — missing 2020, 2022, 2025 resource IDs.
-
-## Needs Rohit
-
-- **Enable GitHub Pages** in the repository settings → Pages → Source → GitHub Actions.
-  Without this, the `pages.yml` deployment will fail on first run.
-  Steps: GitHub repo → Settings → Pages → Source: GitHub Actions → Save.
-  After saving, re-run the "Deploy GitHub Pages" workflow from the Actions tab.
-
-- **Police quarterly resource IDs** for missing quarters (2021-Q2 through Q4,
-  2022-Q2 through Q4, 2023-Q3 through Q4, 2024-Q1 through Q4). These can be
-  found at: https://data.sanjoseca.gov/dataset/police-calls-for-service-quarterly
-
-- **311 resource IDs** for 2020, 2022, and 2025. Find at:
-  https://data.sanjoseca.gov/dataset/311-service-request-data
+9. **Year-over-year views** — add percentage-change annotations to the yearly
+   trend charts so a reader can see growth or decline at a glance.
+10. **Department breakdowns** — where a city publishes subcategory or department
+    fields, break the top-line count into its parts.
 
 ## Backlog
 
-- Year-over-year comparison view with percentage change annotations
-- Per-capita figures (SJ population ~1.03M)
-- Crime type breakdowns within police calls
-- Time-of-day heatmap (hour × day-of-week)
-- Response time distributions by battalion
-- Neighboring cities: Santa Clara, Sunnyvale, Milpitas, Campbell, Los Gatos
-- Santa Clara County comparison view
+- More Santa Clara County streams if the county publishes fire, 311 or police
+  CAD data on data.sccgov.org.
+- Neighboring cities (Sunnyvale, Santa Clara, Milpitas, Campbell, Los Gatos)
+  if any publish Socrata or API-accessible public safety data in the future.
+- Response time distributions by district or battalion.
+- Crime type breakdowns with per-capita rates by category.
+- Time-series forecasting for the next quarter, shown as a dashed projection.
+
+## Needs Rohit
+
+Nothing is currently blocked on Rohit.
 
 ## Data sources
 
-| Dataset | Portal | Years |
-|---------|--------|-------|
-| Fire Incidents | [data.sanjoseca.gov/dataset/san-jose-fire-incidents](https://data.sanjoseca.gov/dataset/san-jose-fire-incidents) | 2018–2025 |
-| Police Calls for Service | [data.sanjoseca.gov/dataset/police-calls-for-service-quarterly](https://data.sanjoseca.gov/dataset/police-calls-for-service-quarterly) | 2021–2024 (partial) |
-| 311 Service Requests | [data.sanjoseca.gov/dataset/311-service-request-data](https://data.sanjoseca.gov/dataset/311-service-request-data) | 2019–2024 (partial) |
+| Entity | Portal | Streams | Years |
+|--------|--------|---------|-------|
+| San José | [data.sanjoseca.gov](https://data.sanjoseca.gov) | Fire, Police, 311 | 2016 on |
+| Santa Clara County | [data.sccgov.org](https://data.sccgov.org) | Crime (Sheriff CAD) | 2016 on |
+| San Francisco | [data.sfgov.org](https://data.sfgov.org) | Fire, Police, Crime, 311 | 2016 on |
+| Seattle | [data.seattle.gov](https://data.seattle.gov) | Fire, Police, Crime, 311 | 2016 on |
+| Chicago | [data.cityofchicago.org](https://data.cityofchicago.org) | Crime, 311 | 2016 on |
+| New York | [opendata.cityofnewyork.us](https://opendata.cityofnewyork.us) | Fire, Police, Crime, 311 | 2016 on |
 
-All data is from official San José open-data portals and carries a Creative Commons
-CC0 / CC-BY license.
+All data is from official government open-data portals.
