@@ -20,7 +20,7 @@
   --signal-soft: #ffe3d3;
   --up: #b4380a;
   --down: #2b6e3f;
-  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #6a4ce2; --c5: #ec4647;
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #6a4ce2; --c5: #ec4647; --c6: #d4a017;
   --serif: "Geist Serif", "Iowan Old Style", Georgia, serif;
   --sans: "Cal Sans", system-ui, sans-serif;
   --mono: "Geist Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -32,14 +32,14 @@
     color-scheme: dark;
     --paper: #000000; --sheet: #0f0f0f; --ink: #ffffff; --ink-1: #e6e6e6; --ink-2: #9b9b9b; --ink-3: #5c5c5c;
     --rule: #242424; --wash: #1a1a1a; --signal: #ff7a45; --signal-soft: #3a1a0c; --up: #ff9a6b; --down: #6fcf8f;
-    --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #9887ef; --c5: #eb6263;
+    --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #9887ef; --c5: #eb6263; --c6: #e8b92d;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --paper: #000000; --sheet: #0f0f0f; --ink: #ffffff; --ink-1: #e6e6e6; --ink-2: #9b9b9b; --ink-3: #5c5c5c;
   --rule: #242424; --wash: #1a1a1a; --signal: #ff7a45; --signal-soft: #3a1a0c; --up: #ff9a6b; --down: #6fcf8f;
-  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #9887ef; --c5: #eb6263;
+  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #9887ef; --c5: #eb6263; --c6: #e8b92d;
 }
 
 * { box-sizing: border-box; }

@@ -11,7 +11,7 @@ const STREAMS = {
   "311": { short: "311 requests", noun: "requests", what: "311 service requests" },
 };
 const ORDER = ["fire", "police", "crime", "311"];
-const COLOR = { "san-jose": "--c1", "san-francisco": "--c2", seattle: "--c3", chicago: "--c4", "new-york": "--c5" };
+const COLOR = { "san-jose": "--c1", "santa-clara-county": "--c6", "san-francisco": "--c2", seattle: "--c3", chicago: "--c4", "new-york": "--c5" };
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const V = (() => { const d = new Date(); return `${d.getFullYear()}${d.getMonth()}${d.getDate()}`; })();
@@ -306,8 +306,8 @@ function renderHome() {
 
   main.innerHTML = `
     <section class="hero">
-      <h1>Five cities, one honest look at public safety</h1>
-      <p class="lede">Fire and medical calls, police dispatches, reported crimes and 311 requests from the open data portals of San José, San Francisco, Seattle, Chicago and New York. Every count is rebuilt each week from the public records.</p>
+      <h1>${cities.length} cities, one honest look at public safety</h1>
+      <p class="lede">Fire and medical calls, police dispatches, reported crimes and 311 requests from ${cities.length} open data portals. Every count is rebuilt each week from the public records.</p>
       <p class="status"><span class="live"></span>Updated ${longDate(idx.generated)} from <b class="num">${compact(records)}</b> records since 2016, with ${idx.lfy} as the latest full year.</p>
     </section>
 

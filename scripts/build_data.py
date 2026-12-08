@@ -80,6 +80,7 @@ SF = "data.sfgov.org"
 SEA = "data.seattle.gov"
 CHI = "data.cityofchicago.org"
 NYC = "data.cityofnewyork.us"
+SCC = "data.sccgov.org"
 
 CITIES: list[dict] = [
     {
@@ -89,6 +90,20 @@ CITIES: list[dict] = [
         "population": 1013240,
         "portal": "https://data.sanjoseca.gov",
         "ckan": True,
+    },
+    {
+        "slug": "santa-clara-county",
+        "name": "Santa Clara County",
+        "state": "CA",
+        "population": 190540,
+        "portal": "https://data.sccgov.org",
+        "streams": {
+            "crime": Stream(
+                "Reported crimes",
+                [Src(SCC, "n9u6-aijz", "incident_datetime", "parent_incident_type")],
+                note="Sheriff's Office CAD data covering unincorporated areas and contract cities (Cupertino, Saratoga, Los Altos Hills). Population is for the served area, not the full county.",
+            ),
+        },
     },
     {
         "slug": "san-francisco",

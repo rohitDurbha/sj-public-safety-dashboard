@@ -30,6 +30,7 @@ SOCRATA = [
     ("data.cityofnewyork.us", "5uac-w243"),
     ("data.cityofnewyork.us", "erm2-nwe9"),
     ("data.cityofnewyork.us", "d6zx-ckhd"),
+    ("data.sccgov.org", "n9u6-aijz"),
 ]
 
 CATALOG = [
