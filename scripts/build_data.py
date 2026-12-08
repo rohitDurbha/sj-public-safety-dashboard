@@ -100,7 +100,7 @@ CITIES: list[dict] = [
         "streams": {
             "crime": Stream(
                 "Reported crimes",
-                [Src(SCC, "n9u6-aijz", "incident_datetime", "parent_incident_type")],
+                [Src(SCC, "n9u6-aijz", "incident_datetime", "parent_incident_type", year_from=2020)],
                 note="Sheriff's Office CAD data covering unincorporated areas and contract cities (Cupertino, Saratoga, Los Altos Hills). Population is for the served area, not the full county.",
             ),
         },
