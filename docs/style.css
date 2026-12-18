@@ -149,6 +149,10 @@ figure.chart figcaption p { margin: 0 0 14px; color: var(--ink-2); font-size: 0.
 .plot .col { fill: var(--ink); }
 .plot .col.partial { fill: var(--ink-3); }
 .plot .col.on, .plot .col.hl { fill: var(--signal); }
+.plot text.yoy { font-size: 9px; font-weight: 600; }
+.plot text.yoy.up { fill: var(--up); }
+.plot text.yoy.down { fill: var(--down); }
+.plot text.yoy.flat { fill: var(--ink-3); }
 .plot .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .plot .dot { stroke: var(--sheet); stroke-width: 2; }
 .tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; background: var(--ink); color: var(--paper); font-size: 0.82rem; line-height: 1.45; padding: 7px 11px; border-radius: 10px; white-space: nowrap; opacity: 0; transition: opacity 100ms; }

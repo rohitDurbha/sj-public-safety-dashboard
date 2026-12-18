@@ -142,11 +142,13 @@ function roundTop(x, y, w, h, r) {
   return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
 }
 
-/* Vertical columns. points are {label, v, partial, hl, tip}. */
+/* Vertical columns. points are {label, v, partial, hl, tip, yoy}. yoy is optional pct change. */
 function columns(host, points, opt = {}) {
   const draw = () => {
-    const { w, h, tip } = plotShell(host, opt.height || 220);
-    const m = { l: 44, r: 6, t: 10, b: 24 };
+    const hasYoY = opt.showYoY && points.some((p) => p.yoy != null);
+    const topRoom = hasYoY ? 22 : 10;
+    const { w, h, tip } = plotShell(host, opt.height || (hasYoY ? 242 : 220));
+    const m = { l: 44, r: 6, t: topRoom, b: 24 };
     const iw = w - m.l - m.r, ih = h - m.t - m.b;
     const max = niceMax(Math.max(...points.map((p) => p.v), 0));
     const step = iw / points.length, gap = Math.max(2, Math.min(10, step * 0.25)), bw = step - gap;
@@ -161,6 +163,13 @@ function columns(host, points, opt = {}) {
     points.forEach((p, i) => {
       const x = m.l + i * step + gap / 2, y = yv(p.v);
       s += `<path class="col${p.partial ? " partial" : ""}${p.hl ? " hl" : ""}" d="${roundTop(x, y, bw, m.t + ih - y, 4)}"/>`;
+      if (hasYoY && p.yoy != null && isFinite(p.yoy)) {
+        const pct = Math.round(p.yoy * 1000) / 10;
+        const dir = Math.abs(pct) < 0.5 ? "flat" : pct > 0 ? "up" : "down";
+        const cls = dir === "flat" ? "yoy flat" : dir === "up" ? "yoy up" : "yoy down";
+        const txt = dir === "flat" ? "±0%" : (pct > 0 ? "+" : "") + pct.toFixed(0) + "%";
+        s += `<text class="${cls}" x="${x + bw / 2}" y="${Math.max(m.t - 4, y - 6)}" text-anchor="middle">${txt}</text>`;
+      }
       if (i % every === 0 || opt.allLabels) s += `<text x="${x + bw / 2}" y="${h - 6}" text-anchor="middle">${esc(p.label)}</text>`;
       s += `<rect class="hit" data-i="${i}" x="${m.l + i * step}" y="${m.t}" width="${step}" height="${ih}"/>`;
     });
@@ -449,11 +458,21 @@ function drawStream(city, k) {
   const q = (c) => sec.querySelector(`[data-c="${c}"]`);
 
   const yr = q("years");
-  const pts = s.yearly.map(([y, n]) => ({ label: String(y), v: n, partial: isPartial(y, s.last_date),
-    tip: `<b>${y}${isPartial(y, s.last_date) ? " so far" : ""}</b><div>${fmt(n)} ${noun}</div><div>${fmt1(perK(n, city.population))} per 1,000 residents</div>` }));
-  yr.innerHTML = `<figcaption><h3>Every year</h3><p>Total ${noun} per calendar year. A lighter column marks a year that is still in progress.</p></figcaption><div class="p"></div>
-    ${tableHTML(["Year", "Total", "Per 1,000"], s.yearly.map(([y, n]) => [y + (isPartial(y, s.last_date) ? " (partial)" : ""), fmt(n), fmt1(perK(n, city.population))]))}`;
-  columns(yr.querySelector(".p"), pts, { label: `${s.label} per year` });
+  const pts = s.yearly.map(([y, n], i) => {
+    const prev = i > 0 ? s.yearly[i - 1][1] : null;
+    const yoy = change(n, prev);
+    const yoyText = yoy != null && isFinite(yoy) ? ` (${Math.round(yoy * 1000) / 10 > 0 ? "+" : ""}${(Math.round(yoy * 1000) / 10).toFixed(1)}%)` : "";
+    return { label: String(y), v: n, partial: isPartial(y, s.last_date), yoy: isPartial(y, s.last_date) ? null : yoy,
+      tip: `<b>${y}${isPartial(y, s.last_date) ? " so far" : ""}</b><div>${fmt(n)} ${noun}${yoyText}</div><div>${fmt1(perK(n, city.population))} per 1,000 residents</div>` };
+  });
+  yr.innerHTML = `<figcaption><h3>Every year</h3><p>Total ${noun} per calendar year. The percentage above each column is the change from the year before. A lighter column marks a year that is still in progress.</p></figcaption><div class="p"></div>
+    ${tableHTML(["Year", "Total", "Per 1,000", "Change"], s.yearly.map(([y, n], i) => {
+      const prev = i > 0 ? s.yearly[i - 1][1] : null;
+      const ch = change(n, prev);
+      const chText = ch != null && isFinite(ch) ? (Math.round(ch * 1000) / 10 > 0 ? "+" : "") + (Math.round(ch * 1000) / 10).toFixed(1) + "%" : "–";
+      return [y + (isPartial(y, s.last_date) ? " (partial)" : ""), fmt(n), fmt1(perK(n, city.population)), chText];
+    }))}`;
+  columns(yr.querySelector(".p"), pts, { label: `${s.label} per year`, showYoY: true });
 
   const mo = q("months");
   const months = s.monthly.map(([m]) => m);
