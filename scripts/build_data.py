@@ -253,6 +253,7 @@ class Agg:
         self.heat: Counter = Counter()  # (dow Sunday=0, hour)
         self.top: dict[int, Counter] = defaultdict(Counter)
         self.resp: dict[int, Counter] = defaultdict(Counter)  # year -> bin -> n
+        self.cat_yearly: dict[str, Counter] = defaultdict(Counter)  # category -> {year: count}
         self.last: str | None = None
         self.has_heat = False
 
@@ -264,6 +265,8 @@ class Agg:
             self.top[y].update(c)
         for y, c in o.resp.items():
             self.resp[y].update(c)
+        for cat, c in o.cat_yearly.items():
+            self.cat_yearly[cat].update(c)
         if o.last and (not self.last or o.last > self.last):
             self.last = o.last
         self.has_heat = self.has_heat or o.has_heat
@@ -352,6 +355,16 @@ def agg_socrata(s: Src) -> Agg:
                 k = (r.get("k") or "").strip()
                 if k and k != s.top_drop:
                     a.top[y][k] += int(r["n"])
+
+        # Category-by-year breakdown for the top categories across all years
+        rows = soql(s.domain, s.ds,
+                    select=f"date_extract_y({d}) AS y, {s.cat} AS k, count(*) AS n",
+                    where=base, group=f"date_extract_y({d}), {s.cat}",
+                    order="n DESC", limit=50000)
+        for r in rows:
+            k = (r.get("k") or "").strip()
+            if k and k != s.top_drop:
+                a.cat_yearly[k][int(r["y"])] += int(r["n"])
 
     if s.resp_seconds:
         col, valid = s.resp_seconds
@@ -478,6 +491,12 @@ def agg_sj_stream(kind: str) -> tuple[Agg, list[dict]]:
             for y in (LFY, LFY - 1):
                 sel = df.loc[dt.dt.year == y, ccol].dropna().astype(str).str.strip()
                 a.top[y].update(sel[sel != ""].value_counts().to_dict())
+            # Category-by-year breakdown
+            cats = df[ccol].dropna().astype(str).str.strip()
+            years = dt.dt.year
+            for cat, year in zip(cats, years):
+                if cat:
+                    a.cat_yearly[cat][int(year)] += 1
         if kind == "fire":
             ecol = _pick(df, ["unit_on_scene_timestamp"])
             if ecol:
@@ -531,6 +550,16 @@ def stream_json(st: Stream, a: Agg, sources: list[dict]) -> dict:
         if cur:
             cur.update({"year": LFY, "def": st.resp_def, "by_year": by_year})
             out["resp"] = cur
+    # Breakdown: yearly series for the top categories
+    if a.cat_yearly and a.top.get(LFY):
+        top_cats = [k for k, _ in a.top[LFY].most_common(6)]
+        bd = []
+        for cat in top_cats:
+            series = [[y, a.cat_yearly[cat].get(y, 0)] for y in years]
+            if any(n > 0 for _, n in series):
+                bd.append({"cat": cat, "yearly": series})
+        if bd:
+            out["breakdown"] = bd
     return out
 
 

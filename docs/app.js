@@ -448,6 +448,7 @@ function streamSection(city, k) {
         <figure class="chart" data-c="months"></figure>
         ${s.heat ? `<figure class="chart" data-c="heat"></figure>` : ""}
         ${s.top ? `<figure class="chart" data-c="top"></figure>` : ""}
+        ${s.breakdown ? `<figure class="chart wide" data-c="breakdown"></figure>` : ""}
         ${s.resp ? `<figure class="chart" data-c="resp"></figure><figure class="chart" data-c="respyears"></figure>` : ""}
       </div>
     </section>`;
@@ -520,6 +521,26 @@ function drawStream(city, k) {
         { zero: false, yfmt: (v) => v.toFixed(1), tfmt: (v) => `${fmt1(v)} min median`, height: 200 });
     } else {
       ry.remove();
+    }
+  }
+
+  if (s.breakdown) {
+    const bd = q("breakdown");
+    const BCOLORS = ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6"];
+    const years = s.yearly.map(([y]) => y);
+    const fullYrs = years.filter((y) => !isPartial(y, s.last_date));
+    const series = s.breakdown.map((b, i) => ({
+      key: b.cat, name: title(b.cat), color: cssVar(BCOLORS[i % BCOLORS.length]),
+      pts: b.yearly.filter(([y]) => !isPartial(y, s.last_date)).map(([y, n]) => [fullYrs.indexOf(y), n]).filter(([i]) => i >= 0),
+    })).filter((se) => se.pts.length > 0);
+    if (series.length > 0) {
+      const lfy = fullYrs[fullYrs.length - 1];
+      bd.innerHTML = `<figcaption><h3>Breakdown by type</h3><p>Yearly totals for the six largest categories in ${lfy}, across full calendar years.</p></figcaption>
+        <div class="legend">${series.map((se) => `<span><i style="background:${se.color}"></i>${esc(se.name)}</span>`).join("")}</div><div class="p"></div>
+        ${tableHTML(["Year", ...series.map((se) => se.name)], fullYrs.map((y, i) => [y, ...series.map((se) => fmt(se.pts.find((p) => p[0] === i)?.[1]))]))}`;
+      lines(bd.querySelector(".p"), series, fullYrs, { endLabels: series.length <= 6, yfmt: compact, tfmt: (v) => `${fmt(v)} ${noun}`, label: `${s.label} breakdown by type`, height: 300 });
+    } else {
+      bd.remove();
     }
   }
 }
