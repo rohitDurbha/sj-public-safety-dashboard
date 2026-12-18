@@ -32,13 +32,13 @@ No open bugs as of December 2026.
 7. **Top call types** — the 12 most common categories with year-over-year change.
 8. **Santa Clara County expansion** — added Sheriff's Office crime data from
    data.sccgov.org, covering unincorporated areas and contract cities.
-
-## In progress
-
-9. **Year-over-year views** — add percentage-change annotations to the yearly
-   trend charts so a reader can see growth or decline at a glance.
-10. **Department breakdowns** — where a city publishes subcategory or department
-    fields, break the top-line count into its parts.
+9. **Year-over-year views** — added percentage-change annotations above each
+   bar in the yearly column charts, colored by direction of change.
+10. **Department breakdowns** — added a multi-line "Breakdown by type" chart
+    for every stream that has a category field, showing the six largest
+    categories from the latest full year as separate trend lines. The pipeline
+    now collects category-by-year counts; the chart appears after the next
+    scheduled data refresh.
 
 ## Backlog
 
