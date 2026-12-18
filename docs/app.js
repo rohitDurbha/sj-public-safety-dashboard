@@ -535,10 +535,11 @@ function drawStream(city, k) {
     })).filter((se) => se.pts.length > 0);
     if (series.length > 0) {
       const lfy = fullYrs[fullYrs.length - 1];
+      const pop = city.population;
       bd.innerHTML = `<figcaption><h3>Breakdown by type</h3><p>Yearly totals for the six largest categories in ${lfy}, across full calendar years.</p></figcaption>
         <div class="legend">${series.map((se) => `<span><i style="background:${se.color}"></i>${esc(se.name)}</span>`).join("")}</div><div class="p"></div>
-        ${tableHTML(["Year", ...series.map((se) => se.name)], fullYrs.map((y, i) => [y, ...series.map((se) => fmt(se.pts.find((p) => p[0] === i)?.[1]))]))}`;
-      lines(bd.querySelector(".p"), series, fullYrs, { endLabels: series.length <= 6, yfmt: compact, tfmt: (v) => `${fmt(v)} ${noun}`, label: `${s.label} breakdown by type`, height: 300 });
+        ${tableHTML(["Year", ...series.map((se) => se.name + " (per 1K)")], fullYrs.map((y, i) => [y, ...series.map((se) => { const v = se.pts.find((p) => p[0] === i)?.[1]; return v != null ? fmt(v) + " (" + fmt1(perK(v, pop)) + ")" : "–"; })]))}`;
+      lines(bd.querySelector(".p"), series, fullYrs, { endLabels: series.length <= 6, yfmt: compact, tfmt: (v) => `${fmt(v)} ${noun} (${fmt1(perK(v, pop))} per 1K)`, label: `${s.label} breakdown by type`, height: 300 });
     } else {
       bd.remove();
     }
