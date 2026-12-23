@@ -46,14 +46,26 @@ Calls and incidents map into Violent crime, Property crime, Drugs and vice, Diso
 
 ### City queue
 
+The site already compares San José with Seattle, Chicago and New York, so the queue keeps mixing California cities with large cities in other states.
+
 | Order | City | Official source | Status |
 |---|---|---|---|
-| 1 | San Diego | [Police Calls for Service](https://data.sandiego.gov/datasets/police-calls-for-service/) (2015 on) and [Fire and EMS calls](https://data.sandiego.gov/datasets/fire-incidents/) (2016 on), yearly CSV files | Datasets confirmed, needs the yearly CSV source type |
-| 2 | Palo Alto | [data.paloalto.gov](https://data.paloalto.gov) police calls for service files | Dataset confirmed, file format to check |
-| 3 | Oakland | [data.oaklandca.gov](https://data.oaklandca.gov) Socrata portal | CrimeWatch covers only 90 days, so a historical dataset must be found first |
-| 4 | Berkeley | City of Berkeley open data portal, police calls for service | Portal confirmed, dataset ID to pin down |
-| 5 | Santa Monica | [data.santamonica.gov](https://data.santamonica.gov) police calls for service | Portal confirmed, coverage to check |
-| 6 | Los Angeles | [data.lacity.org](https://data.lacity.org) crime and fire datasets | To verify |
+| 1 | San Diego, CA | [Police Calls for Service](https://data.sandiego.gov/datasets/police-calls-for-service/) (2015 on) and [Fire and EMS calls](https://data.sandiego.gov/datasets/fire-incidents/) (2016 on), yearly CSV files | Datasets confirmed, needs the yearly CSV source type |
+| 2 | New Orleans, LA | [data.nola.gov](https://data.nola.gov) Calls for Service, published as one Socrata dataset per year (for example [2025](https://data.nola.gov/d/4xwx-sfte) and [2024](https://data.nola.gov/d/2zcj-b6ts)) | Datasets confirmed, the yearly dataset IDs need to be listed in the config |
+| 3 | Austin, TX | [APD dispatched incidents (22de-7rzg)](https://data.austintexas.gov/d/22de-7rzg), [Crime Reports (fdj4-gpfu)](https://data.austintexas.gov/d/fdj4-gpfu) and [EMS Incidents by Month (gjtj-jt2d)](https://data.austintexas.gov/d/gjtj-jt2d) | Datasets confirmed, Socrata path should work as is |
+| 4 | Palo Alto, CA | [data.paloalto.gov](https://data.paloalto.gov) police calls for service files | Dataset confirmed, file format to check |
+| 5 | Oakland, CA | [data.oaklandca.gov](https://data.oaklandca.gov) Socrata portal | CrimeWatch covers only 90 days, so a historical dataset must be found first |
+| 6 | Boston, MA | [data.boston.gov](https://data.boston.gov) crime incident reports and 311 | To verify |
+| 7 | Philadelphia, PA | [OpenDataPhilly](https://opendataphilly.org) crime incidents through the Carto API | To verify |
+| 8 | Berkeley, CA | City of Berkeley open data portal, police calls for service | Portal confirmed, dataset ID to pin down |
+| 9 | Denver, CO | Denver open data catalog, crime and 311 | To verify |
+| 10 | Los Angeles, CA | [data.lacity.org](https://data.lacity.org) crime and fire datasets | To verify |
+
+After that, keep checking large US cities with strong portals, such as Dallas, Washington DC, Baltimore, Kansas City and Cincinnati, plus Santa Monica in California.
+
+### Comparing cities in other states fairly
+
+Agencies count calls differently, so each new city needs a short note on what its stream includes, such as whether officer-initiated stops are counted as calls and whether the 911 center covers a wider area than the city. New Orleans says its call data should not be used to compare totals over time, and that warning must appear on its charts. Reported crime from states that have fully moved to NIBRS is not directly comparable with older summary counts, so the year each city switched should be marked on its trend lines.
 
 Sunnyvale, Santa Clara city, Milpitas, Campbell and Los Gatos were checked in December 2026 and had no API-accessible public safety data. They should be checked again every few months, and added as soon as one of them publishes.
 
