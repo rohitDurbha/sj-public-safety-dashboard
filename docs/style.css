@@ -233,4 +233,99 @@ ul.plain li { margin-bottom: 10px; }
 ul.plain li::marker { color: var(--ink-3); }
 
 .empty { color: var(--ink-2); padding: 28px 0; }
-@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+/* ---- Motion, skylines, physics ---- */
+
+/* Skyline background behind city pages */
+.skyline-bg {
+  position: fixed; top: 0; left: 0; right: 0; height: 55vh;
+  pointer-events: none; z-index: 0; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.14) 0%, rgba(0,0,0,.05) 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,.14) 0%, rgba(0,0,0,.05) 55%, transparent 100%);
+}
+.skyline-bg svg {
+  position: absolute; bottom: 0; left: 50%;
+  width: max(100%, 1400px); height: auto;
+  opacity: 0; transform: translateX(-50%) translateY(16px);
+  transition: opacity .9s ease, transform .9s cubic-bezier(.16,1,.3,1);
+}
+.skyline-bg svg.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+.sky-f { fill: var(--ink); opacity: .035; }
+.sky-s { stroke: var(--ink); fill: none; stroke-width: 1.5; opacity: .055; stroke-linecap: round; }
+header.site, main, footer.site { position: relative; z-index: 1; }
+
+/* Entrance animations */
+@keyframes riseIn { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slideRow { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes popScale { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: scale(1); } }
+@keyframes growCol { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+/* Spring hovers — city chips */
+.cities a {
+  transition: transform .45s cubic-bezier(.34,1.56,.64,1), background .25s, color .25s, border-color .25s, box-shadow .3s ease;
+}
+.cities a:hover { transform: translateY(-3px) scale(1.07); box-shadow: 0 6px 20px color-mix(in srgb, var(--ink) 8%, transparent); }
+.cities a:active { transform: translateY(0) scale(.95); transition-duration: .12s; }
+
+/* Spring hovers — city rows */
+a.row { transition: transform .4s cubic-bezier(.34,1.56,.64,1), background .2s; }
+a.row:hover { transform: translateX(5px); }
+
+/* Spring hovers — figure cards */
+.figure { transition: transform .35s cubic-bezier(.34,1.56,.64,1); cursor: default; }
+.figure:hover { transform: scale(1.03); }
+
+/* Spring hovers — buttons and nav */
+.segmented button { transition: background .15s, color .15s, transform .3s cubic-bezier(.34,1.56,.64,1); }
+.segmented button:active { transform: scale(.92); }
+.theme { transition: transform .45s cubic-bezier(.34,1.56,.64,1), border-color .2s, color .2s; }
+.theme:active { transform: rotate(180deg) scale(.85); }
+.brand svg { transition: transform .4s cubic-bezier(.34,1.56,.64,1); }
+.brand:hover svg { transform: rotate(-6deg) scale(1.1); }
+nav a { transition: color .2s, transform .3s cubic-bezier(.34,1.56,.64,1) !important; }
+nav a:hover { transform: translateY(-2px); }
+
+/* Chart scroll reveal */
+figure.chart.scroll-anim { opacity: 0; transform: translateY(22px); transition: opacity .55s ease, transform .55s cubic-bezier(.16,1,.3,1); }
+figure.chart.scroll-anim.vis { opacity: 1; transform: none; }
+
+/* Animated SVG columns */
+.plot path.col { transform-box: fill-box; transform-origin: center bottom; }
+
+/* Heatmap cell hover */
+.heat .cell { transition: transform .2s cubic-bezier(.34,1.56,.64,1), box-shadow .2s; position: relative; }
+.heat .cell:hover { transform: scale(1.35); z-index: 2; box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 12%, transparent); }
+
+/* City list stagger */
+ol.rows li { animation: slideRow .5s cubic-bezier(.16,1,.3,1) both; }
+ol.rows li:nth-child(1) { animation-delay: .05s; }
+ol.rows li:nth-child(2) { animation-delay: .1s; }
+ol.rows li:nth-child(3) { animation-delay: .15s; }
+ol.rows li:nth-child(4) { animation-delay: .2s; }
+ol.rows li:nth-child(5) { animation-delay: .25s; }
+ol.rows li:nth-child(6) { animation-delay: .3s; }
+ol.rows li:nth-child(7) { animation-delay: .35s; }
+
+/* Figure stagger */
+.figures .figure { animation: popScale .5s cubic-bezier(.34,1.56,.64,1) both; }
+.figures .figure:nth-child(1) { animation-delay: .08s; }
+.figures .figure:nth-child(2) { animation-delay: .15s; }
+.figures .figure:nth-child(3) { animation-delay: .22s; }
+.figures .figure:nth-child(4) { animation-delay: .29s; }
+
+/* Hero stagger */
+.hero > * { animation: riseIn .6s cubic-bezier(.16,1,.3,1) both; }
+.hero > :nth-child(1) { animation-delay: 0s; }
+.hero > :nth-child(2) { animation-delay: .08s; }
+.hero > :nth-child(3) { animation-delay: .16s; }
+
+/* Tooltip spring */
+.tip { transition: opacity .12s, transform .25s cubic-bezier(.34,1.56,.64,1) !important; }
+
+/* Reduced motion — disable all motion */
+@media (prefers-reduced-motion: reduce) {
+  .skyline-bg { display: none; }
+  .tip { transition: none !important; }
+  figure.chart.scroll-anim { opacity: 1 !important; transform: none !important; transition: none !important; }
+  ol.rows li, .figures .figure, .hero > * { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .cities a, a.row, .figure, .segmented button, .theme, .brand svg, nav a, .heat .cell, .plot path.col { transition: none !important; animation: none !important; }
+}

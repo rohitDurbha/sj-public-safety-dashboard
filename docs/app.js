@@ -107,6 +107,202 @@ function ytd(stream) {
   return { year: y, through, cur, prev, p: change(cur, prev) };
 }
 
+/* ---------- skyline backgrounds ---- */
+
+function _palm(x, h) {
+  h = h || 25;
+  const t = 192 - h;
+  return '<line class="sky-s" x1="' + x + '" y1="192" x2="' + x + '" y2="' + t + '"/>' +
+    '<path class="sky-s" d="M' + x + ' ' + t + ' Q' + (x - 14) + ' ' + (t - 11) + ' ' + (x - 19) + ' ' + (t - 8) +
+    ' M' + x + ' ' + t + ' Q' + (x + 14) + ' ' + (t - 11) + ' ' + (x + 19) + ' ' + (t - 8) +
+    ' M' + x + ' ' + t + ' Q' + (x - 10) + ' ' + (t - 14) + ' ' + (x - 14) + ' ' + (t - 11) +
+    ' M' + x + ' ' + t + ' Q' + (x + 10) + ' ' + (t - 14) + ' ' + (x + 14) + ' ' + (t - 11) + '"/>';
+}
+function _pine(x, h) {
+  h = h || 24;
+  return '<polygon class="sky-f" points="' + x + ',' + (192 - h) + ' ' + (x - h * 0.38) + ',192 ' + (x + h * 0.38) + ',192"/>';
+}
+function _house(x) {
+  return '<path class="sky-f" d="M' + x + ' 192 V180 L' + (x + 8) + ' 174 L' + (x + 16) + ' 180 V192Z"/>';
+}
+function _bird(x, y) {
+  return '<path class="sky-s" d="M' + (x - 5) + ' ' + (y + 2) + ' Q' + (x - 2) + ' ' + (y - 2) + ' ' + x + ' ' + y +
+    ' Q' + (x + 2) + ' ' + (y - 2) + ' ' + (x + 5) + ' ' + (y + 2) + '" stroke-width=".8"/>';
+}
+
+const SKYLINES = {
+  "san-jose": '<svg viewBox="0 0 1400 200" preserveAspectRatio="xMidYMax slice">' +
+    '<path class="sky-f" d="M-20 200 Q200 125 400 160 Q550 100 700 148 Q850 88 1000 135 Q1150 102 1420 150 V200Z" style="opacity:.018"/>' +
+    '<rect class="sky-f" x="200" y="140" width="48" height="52" rx="2"/>' +
+    '<rect class="sky-f" x="258" y="148" width="38" height="44" rx="2"/>' +
+    '<rect class="sky-f" x="306" y="143" width="34" height="49" rx="2"/>' +
+    '<path class="sky-f" d="M460 192 V152 Q460 125 490 112 Q520 125 520 152 V192Z"/>' +
+    '<rect class="sky-f" x="448" y="152" width="84" height="40"/>' +
+    '<rect class="sky-f" x="590" y="148" width="40" height="44" rx="2"/>' +
+    '<rect class="sky-f" x="640" y="155" width="32" height="37" rx="2"/>' +
+    '<rect class="sky-f" x="790" y="146" width="38" height="46" rx="2"/>' +
+    '<rect class="sky-f" x="838" y="155" width="45" height="37" rx="2"/>' +
+    '<rect class="sky-f" x="1060" y="152" width="38" height="40" rx="2"/>' +
+    _palm(130) + _palm(710) + _palm(960) + _palm(1160) +
+    _bird(350, 90) + _bird(750, 85) +
+    '</svg>',
+
+  "san-diego": '<svg viewBox="0 0 1400 200" preserveAspectRatio="xMidYMax slice">' +
+    '<path class="sky-f" d="M-20 200 Q200 160 400 175 Q600 150 800 170 Q1000 155 1200 168 Q1350 160 1420 170 V200Z" style="opacity:.015"/>' +
+    '<path class="sky-s" d="M80 192 Q80 142 180 130 Q280 120 380 130 Q480 142 480 192"/>' +
+    '<rect class="sky-f" x="560" y="130" width="38" height="62" rx="2"/>' +
+    '<rect class="sky-f" x="608" y="122" width="42" height="70" rx="2"/>' +
+    '<rect class="sky-f" x="660" y="135" width="35" height="57" rx="2"/>' +
+    '<rect class="sky-f" x="705" y="142" width="40" height="50" rx="2"/>' +
+    '<rect class="sky-f" x="755" y="148" width="32" height="44" rx="2"/>' +
+    '<rect class="sky-f" x="880" y="155" width="35" height="37" rx="2"/>' +
+    '<rect class="sky-f" x="925" y="150" width="40" height="42" rx="2"/>' +
+    _palm(50, 22) + _palm(430) + _palm(820, 20) + _palm(1100) + _palm(1250, 22) +
+    '<path class="sky-s" d="M0 196 Q200 194 400 196 Q600 194 800 196 Q1000 194 1200 196 Q1400 194 1400 196" style="opacity:.03"/>' +
+    _bird(300, 95) + _bird(1050, 88) +
+    '</svg>',
+
+  "santa-clara-county": '<svg viewBox="0 0 1400 200" preserveAspectRatio="xMidYMax slice">' +
+    '<path class="sky-f" d="M-20 200 Q150 155 350 172 Q550 140 750 165 Q950 135 1150 160 Q1300 150 1420 165 V200Z" style="opacity:.02"/>' +
+    '<path class="sky-f" d="M-20 200 Q250 170 500 182 Q700 160 900 178 Q1100 162 1420 180 V200Z" style="opacity:.015"/>' +
+    _house(180) + _house(380) + _house(560) + _house(780) + _house(1000) + _house(1180) +
+    '<line class="sky-s" x1="280" y1="192" x2="280" y2="175"/><circle class="sky-f" cx="280" cy="171" r="7"/>' +
+    '<line class="sky-s" x1="480" y1="192" x2="480" y2="173"/><circle class="sky-f" cx="480" cy="169" r="8"/>' +
+    '<line class="sky-s" x1="680" y1="192" x2="680" y2="176"/><circle class="sky-f" cx="680" cy="172" r="7"/>' +
+    '<line class="sky-s" x1="900" y1="192" x2="900" y2="174"/><circle class="sky-f" cx="900" cy="170" r="8"/>' +
+    '<line class="sky-s" x1="1100" y1="192" x2="1100" y2="176"/><circle class="sky-f" cx="1100" cy="172" r="7"/>' +
+    _bird(400, 120) + _bird(850, 115) +
+    '</svg>',
+
+  "san-francisco": '<svg viewBox="0 0 1400 200" preserveAspectRatio="xMidYMax slice">' +
+    '<rect class="sky-f" x="105" y="98" width="10" height="94"/>' +
+    '<rect class="sky-f" x="255" y="98" width="10" height="94"/>' +
+    '<path class="sky-s" d="M60 130 Q110 108 180 118 Q250 108 310 130"/>' +
+    '<path class="sky-s" d="M108 130 V100 M113 130 V100 M258 130 V100 M263 130 V100" stroke-width=".8"/>' +
+    '<path class="sky-f" d="M530 192 L530 155 L550 100 L570 155 V192Z"/>' +
+    '<rect class="sky-f" x="680" y="148" width="18" height="44"/>' +
+    '<path class="sky-f" d="M676 148 L689 138 L702 148Z"/>' +
+    '<path class="sky-f" d="M800 192 L800 165 L812 158 L824 165 V160 L836 153 L848 160 V155 L860 148 L872 155 V150 L884 143 L896 150 V192Z"/>' +
+    '<rect class="sky-f" x="420" y="138" width="35" height="54" rx="2"/>' +
+    '<rect class="sky-f" x="465" y="130" width="40" height="62" rx="2"/>' +
+    '<rect class="sky-f" x="600" y="142" width="30" height="50" rx="2"/>' +
+    '<rect class="sky-f" x="640" y="148" width="28" height="44" rx="2"/>' +
+    '<rect class="sky-f" x="980" y="150" width="35" height="42" rx="2"/>' +
+    '<rect class="sky-f" x="1025" y="145" width="38" height="47" rx="2"/>' +
+    _bird(350, 85) + _bird(750, 100) +
+    '</svg>',
+
+  "seattle": '<svg viewBox="0 0 1400 200" preserveAspectRatio="xMidYMax slice">' +
+    '<path class="sky-f" d="M900 192 L1000 85 Q1050 70 1100 85 L1200 192Z" style="opacity:.018"/>' +
+    '<path class="sky-s" d="M980 110 Q1050 92 1120 110" style="opacity:.03"/>' +
+    '<rect class="sky-f" x="348" y="135" width="4" height="57"/>' +
+    '<ellipse class="sky-f" cx="350" cy="135" rx="20" ry="6"/>' +
+    '<rect class="sky-f" x="344" y="125" width="12" height="12" rx="2"/>' +
+    '<rect class="sky-f" x="450" y="118" width="40" height="74" rx="2"/>' +
+    '<rect class="sky-f" x="500" y="125" width="38" height="67" rx="2"/>' +
+    '<rect class="sky-f" x="548" y="130" width="35" height="62" rx="2"/>' +
+    '<rect class="sky-f" x="593" y="138" width="42" height="54" rx="2"/>' +
+    '<rect class="sky-f" x="645" y="145" width="30" height="47" rx="2"/>' +
+    _pine(100) + _pine(170, 20) + _pine(220) + _pine(800, 22) + _pine(1300) + _pine(1340, 20) +
+    _bird(280, 90) + _bird(750, 85) +
+    '</svg>',
+
+  "chicago": '<svg viewBox="0 0 1400 200" preserveAspectRatio="xMidYMax slice">' +
+    '<rect class="sky-f" x="540" y="90" width="45" height="102"/>' +
+    '<line class="sky-s" x1="555" y1="90" x2="555" y2="72"/>' +
+    '<line class="sky-s" x1="572" y1="90" x2="572" y2="78"/>' +
+    '<path class="sky-f" d="M650 192 L655 102 H685 L690 192Z"/>' +
+    '<rect class="sky-f" x="380" y="140" width="35" height="52" rx="2"/>' +
+    '<rect class="sky-f" x="425" y="132" width="38" height="60" rx="2"/>' +
+    '<rect class="sky-f" x="473" y="128" width="32" height="64" rx="2"/>' +
+    '<rect class="sky-f" x="515" y="135" width="20" height="57" rx="2"/>' +
+    '<rect class="sky-f" x="595" y="125" width="40" height="67" rx="2"/>' +
+    '<rect class="sky-f" x="700" y="135" width="35" height="57" rx="2"/>' +
+    '<rect class="sky-f" x="745" y="142" width="38" height="50" rx="2"/>' +
+    '<rect class="sky-f" x="793" y="148" width="30" height="44" rx="2"/>' +
+    '<rect class="sky-f" x="300" y="150" width="40" height="42" rx="2"/>' +
+    '<rect class="sky-f" x="350" y="155" width="22" height="37" rx="2"/>' +
+    '<rect class="sky-f" x="850" y="152" width="35" height="40" rx="2"/>' +
+    '<line class="sky-s" x1="0" y1="192" x2="1400" y2="192" style="opacity:.03"/>' +
+    '</svg>',
+
+  "new-york": '<svg viewBox="0 0 1400 200" preserveAspectRatio="xMidYMax slice">' +
+    '<path class="sky-s" d="M80 192 V120 M80 120 L40 155 M80 120 L120 155 M80 120 L55 140 M80 120 L105 140"/>' +
+    '<path class="sky-s" d="M250 192 V120 M250 120 L210 155 M250 120 L290 155 M250 120 L225 140 M250 120 L275 140"/>' +
+    '<path class="sky-s" d="M80 125 Q165 112 250 125"/>' +
+    '<rect class="sky-f" x="510" y="100" width="40" height="92"/>' +
+    '<rect class="sky-f" x="520" y="90" width="20" height="12"/>' +
+    '<line class="sky-s" x1="530" y1="90" x2="530" y2="78"/>' +
+    '<path class="sky-f" d="M670 192 L675 95 L685 90 L695 95 L700 192Z"/>' +
+    '<rect class="sky-f" x="380" y="130" width="30" height="62" rx="2"/>' +
+    '<rect class="sky-f" x="420" y="122" width="35" height="70" rx="2"/>' +
+    '<rect class="sky-f" x="465" y="118" width="32" height="74" rx="2"/>' +
+    '<rect class="sky-f" x="560" y="125" width="38" height="67" rx="2"/>' +
+    '<rect class="sky-f" x="608" y="128" width="30" height="64" rx="2"/>' +
+    '<rect class="sky-f" x="648" y="135" width="18" height="57" rx="2"/>' +
+    '<rect class="sky-f" x="710" y="130" width="35" height="62" rx="2"/>' +
+    '<rect class="sky-f" x="755" y="138" width="40" height="54" rx="2"/>' +
+    '<rect class="sky-f" x="805" y="142" width="28" height="50" rx="2"/>' +
+    '<rect class="sky-f" x="843" y="148" width="35" height="44" rx="2"/>' +
+    '<rect class="sky-f" x="888" y="152" width="30" height="40" rx="2"/>' +
+    '<rect class="sky-f" x="928" y="155" width="38" height="37" rx="2"/>' +
+    _bird(600, 72) + _bird(850, 80) +
+    '</svg>',
+};
+
+/* Skyline container management */
+let _curSky = null;
+function updateSkyline(slug) {
+  let el = document.getElementById("skyline-bg");
+  if (!el) {
+    el = document.createElement("div");
+    el.className = "skyline-bg";
+    el.id = "skyline-bg";
+    document.body.prepend(el);
+  }
+  if (slug === _curSky) return;
+  _curSky = slug;
+  el.querySelectorAll("svg.on").forEach(function (s) {
+    s.classList.remove("on");
+    setTimeout(function () { s.remove(); }, 1000);
+  });
+  if (!slug || !SKYLINES[slug]) return;
+  el.insertAdjacentHTML("beforeend", SKYLINES[slug]);
+  var svg = el.lastElementChild;
+  requestAnimationFrame(function () { requestAnimationFrame(function () { svg.classList.add("on"); }); });
+}
+
+/* Scroll-reveal for chart sections */
+function observeCharts() {
+  if (typeof IntersectionObserver === "undefined") return;
+  var vp = window.innerHeight;
+  var obs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("vis"); obs.unobserve(e.target); } });
+  }, { threshold: 0.08 });
+  document.querySelectorAll("figure.chart").forEach(function (c) {
+    if (c.getBoundingClientRect().top > vp) { c.classList.add("scroll-anim"); obs.observe(c); }
+  });
+}
+
+/* Animate line draw via stroke-dashoffset */
+function animateLineDraw(host) {
+  host.querySelectorAll(".line").forEach(function (line) {
+    try {
+      var len = line.getTotalLength();
+      line.style.strokeDasharray = len;
+      line.style.strokeDashoffset = len;
+      requestAnimationFrame(function () {
+        line.style.transition = "stroke-dashoffset 1.2s cubic-bezier(.16,1,.3,1)";
+        line.style.strokeDashoffset = "0";
+      });
+    } catch (e) { /* SVG not measurable */ }
+  });
+  host.querySelectorAll(".dot").forEach(function (dot, i) {
+    dot.style.opacity = "0";
+    setTimeout(function () { dot.style.transition = "opacity .3s ease"; dot.style.opacity = "1"; }, 1000 + i * 80);
+  });
+}
+
 /* ---------- chart primitives */
 
 function plotShell(host, height) {
@@ -162,7 +358,7 @@ function columns(host, points, opt = {}) {
     const every = Math.ceil(points.length / Math.max(2, Math.floor(iw / (opt.labelWidth || 44))));
     points.forEach((p, i) => {
       const x = m.l + i * step + gap / 2, y = yv(p.v);
-      s += `<path class="col${p.partial ? " partial" : ""}${p.hl ? " hl" : ""}" d="${roundTop(x, y, bw, m.t + ih - y, 4)}"/>`;
+      s += `<path class="col${p.partial ? " partial" : ""}${p.hl ? " hl" : ""}" d="${roundTop(x, y, bw, m.t + ih - y, 4)}" style="animation:growCol .5s cubic-bezier(.16,1,.3,1) both;animation-delay:${i * 28}ms"/>`;
       if (hasYoY && p.yoy != null && isFinite(p.yoy)) {
         const pct = Math.round(p.yoy * 1000) / 10;
         const dir = Math.abs(pct) < 0.5 ? "flat" : pct > 0 ? "up" : "down";
@@ -230,6 +426,7 @@ function lines(host, series, xs, opt = {}) {
     s += `<line class="cross" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" visibility="hidden"/>`;
     s += `<rect class="hit" x="${m.l - 6}" y="${m.t}" width="${iw + 12}" height="${ih}"/></svg>`;
     host.insertAdjacentHTML("beforeend", s);
+    animateLineDraw(host);
     const svg = host.querySelector("svg"), cross = svg.querySelector(".cross"), hit = svg.querySelector(".hit");
     hit.addEventListener("mousemove", (e) => {
       const b = host.getBoundingClientRect();
@@ -598,13 +795,17 @@ async function route() {
     if (h.startsWith("city/")) {
       const slug = h.split("/")[1];
       renderCity(await loadCity(slug));
+      updateSkyline(slug);
     } else if (h === "method") {
       await Promise.all(state.index.cities.map((c) => loadCity(c.slug)));
       renderMethod();
+      updateSkyline(null);
     } else {
       await Promise.all(state.index.cities.map((c) => loadCity(c.slug)));
       renderHome();
+      updateSkyline(null);
     }
+    observeCharts();
   } catch (e) {
     main.innerHTML = `<p class="empty">The data could not be loaded. Please try again in a minute.</p>`;
     console.error(e);
