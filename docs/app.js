@@ -11,7 +11,7 @@ const STREAMS = {
   "311": { short: "311 requests", noun: "requests", what: "311 service requests" },
 };
 const ORDER = ["fire", "police", "crime", "311"];
-const COLOR = { "san-jose": "--c1", "santa-clara-county": "--c6", "san-francisco": "--c2", seattle: "--c3", chicago: "--c4", "new-york": "--c5" };
+const COLOR = { "san-jose": "--c1", "san-diego": "--c7", "santa-clara-county": "--c6", "san-francisco": "--c2", seattle: "--c3", chicago: "--c4", "new-york": "--c5" };
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const V = (() => { const d = new Date(); return `${d.getFullYear()}${d.getMonth()}${d.getDate()}`; })();
@@ -526,7 +526,7 @@ function drawStream(city, k) {
 
   if (s.breakdown) {
     const bd = q("breakdown");
-    const BCOLORS = ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6"];
+    const BCOLORS = ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6", "--c7"];
     const years = s.yearly.map(([y]) => y);
     const fullYrs = years.filter((y) => !isPartial(y, s.last_date));
     const series = s.breakdown.map((b, i) => ({

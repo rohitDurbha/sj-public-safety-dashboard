@@ -8,7 +8,7 @@ The site is plain HTML, CSS and JavaScript with hand-drawn SVG charts. Data file
 
 ## Bugs found on the live site
 
-1. **Santa Clara County crime counts look broken.** The yearly series in `docs/data/index.json` falls from 108,765 in 2020 to 45,137 in 2021, then to 5,745 in 2024, before rising to 14,036 in 2025. The series also starts in 2020, although the source is described as covering 2016 onward. Swings that large usually mean a change in how the Sheriff's dataset (n9u6-aijz) records events, a date column that changed meaning, or a paging limit in the query. Check the raw monthly counts on data.sccgov.org, fix the query or the date column, and add a note on the chart if the break is real.
+1. ~~**Santa Clara County crime counts look broken.**~~ Fixed 2026-12-24. Investigation showed the Sheriff's CAD system migration produced inconsistent historical counts: a massive spike in 2020 (likely a data dump), a cliff in September 2023, and a seven-month gap in 2024. Only data from September 2024 onward is consistent at around 1,000 to 1,200 incidents per month. The fix restricts year_from to 2025 so only reliable post-migration data is shown.
 2. **First-year totals can be partial.** San José 311 shows 88,756 requests in 2017 and 164,044 in 2018, which suggests the 2017 file starts partway through the year. Partial first and current years should be marked in the chart, or left out of year-over-year percentages, so they do not read as real drops or jumps.
 
 ## Completed work
@@ -50,16 +50,15 @@ The site already compares San José with Seattle, Chicago and New York, so the q
 
 | Order | City | Official source | Status |
 |---|---|---|---|
-| 1 | San Diego, CA | [Police Calls for Service](https://data.sandiego.gov/datasets/police-calls-for-service/) (2015 on) and [Fire and EMS calls](https://data.sandiego.gov/datasets/fire-incidents/) (2016 on), yearly CSV files | Datasets confirmed, needs the yearly CSV source type |
-| 2 | New Orleans, LA | [data.nola.gov](https://data.nola.gov) Calls for Service, published as one Socrata dataset per year (for example [2025](https://data.nola.gov/d/4xwx-sfte) and [2024](https://data.nola.gov/d/2zcj-b6ts)) | Datasets confirmed, the yearly dataset IDs need to be listed in the config |
-| 3 | Austin, TX | [APD dispatched incidents (22de-7rzg)](https://data.austintexas.gov/d/22de-7rzg), [Crime Reports (fdj4-gpfu)](https://data.austintexas.gov/d/fdj4-gpfu) and [EMS Incidents by Month (gjtj-jt2d)](https://data.austintexas.gov/d/gjtj-jt2d) | Datasets confirmed, Socrata path should work as is |
-| 4 | Palo Alto, CA | [data.paloalto.gov](https://data.paloalto.gov) police calls for service files | Dataset confirmed, file format to check |
-| 5 | Oakland, CA | [data.oaklandca.gov](https://data.oaklandca.gov) Socrata portal | CrimeWatch covers only 90 days, so a historical dataset must be found first |
-| 6 | Boston, MA | [data.boston.gov](https://data.boston.gov) crime incident reports and 311 | To verify |
-| 7 | Philadelphia, PA | [OpenDataPhilly](https://opendataphilly.org) crime incidents through the Carto API | To verify |
-| 8 | Berkeley, CA | City of Berkeley open data portal, police calls for service | Portal confirmed, dataset ID to pin down |
-| 9 | Denver, CO | Denver open data catalog, crime and 311 | To verify |
-| 10 | Los Angeles, CA | [data.lacity.org](https://data.lacity.org) crime and fire datasets | To verify |
+| 1 | New Orleans, LA | [data.nola.gov](https://data.nola.gov) Calls for Service, published as one Socrata dataset per year (for example [2025](https://data.nola.gov/d/4xwx-sfte) and [2024](https://data.nola.gov/d/2zcj-b6ts)) | Datasets confirmed, the yearly dataset IDs need to be listed in the config |
+| 2 | Austin, TX | [APD dispatched incidents (22de-7rzg)](https://data.austintexas.gov/d/22de-7rzg), [Crime Reports (fdj4-gpfu)](https://data.austintexas.gov/d/fdj4-gpfu) and [EMS Incidents by Month (gjtj-jt2d)](https://data.austintexas.gov/d/gjtj-jt2d) | Datasets confirmed, Socrata path should work as is |
+| 3 | Palo Alto, CA | [data.paloalto.gov](https://data.paloalto.gov) police calls for service files | Dataset confirmed, file format to check |
+| 4 | Oakland, CA | [data.oaklandca.gov](https://data.oaklandca.gov) Socrata portal | CrimeWatch covers only 90 days, so a historical dataset must be found first |
+| 5 | Boston, MA | [data.boston.gov](https://data.boston.gov) crime incident reports and 311 | To verify |
+| 6 | Philadelphia, PA | [OpenDataPhilly](https://opendataphilly.org) crime incidents through the Carto API | To verify |
+| 7 | Berkeley, CA | City of Berkeley open data portal, police calls for service | Portal confirmed, dataset ID to pin down |
+| 8 | Denver, CO | Denver open data catalog, crime and 311 | To verify |
+| 9 | Los Angeles, CA | [data.lacity.org](https://data.lacity.org) crime and fire datasets | To verify |
 
 After that, keep checking large US cities with strong portals, such as Dallas, Washington DC, Baltimore, Kansas City and Cincinnati, plus Santa Monica in California.
 
@@ -73,9 +72,9 @@ Sunnyvale, Santa Clara city, Milpitas, Campbell and Los Gatos were checked in De
 
 Sunnyvale, Santa Clara city, Milpitas, Campbell and Los Gatos, checked on 2026-12-08, with no Socrata or API-accessible public safety datasets found.
 
-## Scaling the site past six cities
+## Scaling the site past seven cities
 
-1. Extend the color palette beyond `--c6` with colors that stay distinct in light and dark themes and for color-blind readers.
+1. Extend the color palette beyond `--c7` with colors that stay distinct in light and dark themes and for color-blind readers.
 2. Group cities in the picker by region (Bay Area, rest of California, other states) and let readers choose which cities appear in the comparison charts, with San José always included.
 3. Keep `docs/data/index.json` small by holding only yearly series there and loading each city's detail file only when its page opens.
 4. Add a coverage matrix on the home page that shows which streams and years each city has, so a missing line reads as "not published" and never as zero.
@@ -100,10 +99,11 @@ Nothing in this roadmap is currently blocked on Rohit.
 | Entity | Portal | Streams | Years |
 |--------|--------|---------|-------|
 | San José | [data.sanjoseca.gov](https://data.sanjoseca.gov) | Fire, Police, 311 | 2016 on |
-| Santa Clara County | [data.sccgov.org](https://data.sccgov.org) | Crime (Sheriff CAD) | 2016 on, see the bug above |
+| Santa Clara County | [data.sccgov.org](https://data.sccgov.org) | Crime (Sheriff CAD) | 2025 on (post-migration) |
 | San Francisco | [data.sfgov.org](https://data.sfgov.org) | Fire, Police, Crime, 311 | 2016 on |
 | Seattle | [data.seattle.gov](https://data.seattle.gov) | Fire, Police, Crime, 311 | 2016 on |
 | Chicago | [data.cityofchicago.org](https://data.cityofchicago.org) | Crime, 311 | 2016 on |
 | New York | [opendata.cityofnewyork.us](https://opendata.cityofnewyork.us) | Fire, Police, Crime, 311 | 2016 on |
+| San Diego | [data.sandiego.gov](https://data.sandiego.gov) | Fire, Police, 311 | 2016 on |
 
 All data comes from official government open data portals. New city sources are added to this table and to the README in the same commit that adds the city.

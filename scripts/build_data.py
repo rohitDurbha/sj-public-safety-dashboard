@@ -92,6 +92,14 @@ CITIES: list[dict] = [
         "ckan": True,
     },
     {
+        "slug": "san-diego",
+        "name": "San Diego",
+        "state": "CA",
+        "population": 1386932,
+        "portal": "https://data.sandiego.gov",
+        "csv_yearly": True,
+    },
+    {
         "slug": "santa-clara-county",
         "name": "Santa Clara County",
         "state": "CA",
@@ -100,8 +108,8 @@ CITIES: list[dict] = [
         "streams": {
             "crime": Stream(
                 "Reported crimes",
-                [Src(SCC, "n9u6-aijz", "incident_datetime", "parent_incident_type", year_from=2020)],
-                note="Sheriff's Office CAD data covering unincorporated areas and contract cities (Cupertino, Saratoga, Los Altos Hills). Population is for the served area, not the full county.",
+                [Src(SCC, "n9u6-aijz", "incident_datetime", "parent_incident_type", year_from=2025)],
+                note="Sheriff's Office CAD data covering unincorporated areas and contract cities (Cupertino, Saratoga, Los Altos Hills). Population is for the served area, not the full county. Data before 2025 is excluded because the portal shows inconsistent historical counts from a CAD system migration.",
             ),
         },
     },
@@ -516,6 +524,132 @@ SJ_STREAMS = {
 }
 
 
+# ---------------------------------------------------------------- san diego (yearly csv)
+
+SD_BASE = "https://seshat.datasd.org"
+
+SD_STREAMS: dict[str, dict] = {
+    "fire": {
+        "stream": Stream(
+            "Fire and EMS calls",
+            note="Includes fire, medical, and other emergency calls dispatched by San Diego Fire-Rescue.",
+        ),
+        "url_pattern": f"{SD_BASE}/fire_ems_incidents/fd_incidents_{{year}}_datasd.csv",
+        "date_col": "date_response",
+        "cat_col": "problem",
+        "year_from": YEAR_FROM,
+    },
+    "police": {
+        "stream": Stream(
+            "Police calls for service",
+            note="Sensitive incidents such as domestic violence, child abuse, suicide and sex crimes are excluded from this dataset.",
+        ),
+        "url_pattern": f"{SD_BASE}/police_calls_for_service/pd_calls_for_service_{{year}}_datasd.csv",
+        "date_col": "date_time",
+        "cat_col": "call_type",
+        "year_from": 2016,
+    },
+    "311": {
+        "stream": Stream(
+            "311 requests",
+            note="San Diego Get It Done program. Counts are based on the date a request was submitted.",
+        ),
+        "url_pattern": f"{SD_BASE}/get_it_done_reports/get_it_done_requests_closed_{{year}}_datasd.csv",
+        "date_col": "date_requested",
+        "cat_col": "service_name",
+        "year_from": 2017,
+    },
+}
+
+
+def agg_sd_stream(kind: str) -> tuple[Agg, list[dict]]:
+    """Aggregate a San Diego yearly CSV stream."""
+    cfg = SD_STREAMS[kind]
+    a = Agg()
+    sources: list[dict] = []
+    pattern = cfg["url_pattern"]
+    dcol_name = cfg["date_col"]
+    ccol_name = cfg["cat_col"]
+    year_from = cfg["year_from"]
+    logged = False
+
+    for year in range(year_from, TODAY.year + 1):
+        url = pattern.format(year=year)
+        try:
+            r = requests.get(url, headers=H, timeout=300, stream=True)
+            if r.status_code == 404:
+                log(f"    {year}: not found, skipping")
+                continue
+            r.raise_for_status()
+            # Read in chunks for large files
+            chunks = pd.read_csv(
+                StringIO(r.content.decode("utf-8-sig", errors="replace")),
+                low_memory=False,
+            )
+            df = chunks
+        except Exception as e:  # noqa: BLE001
+            log(f"    SKIP {year}: {e}")
+            continue
+
+        # Normalise column names to lowercase
+        df.columns = [c.strip().lower() for c in df.columns]
+        dcol = dcol_name.lower()
+        ccol = ccol_name.lower()
+
+        if not logged:
+            log(f"    [{kind}] columns: {list(df.columns)}")
+            logged = True
+
+        # Deduplicate by incident identifier when present
+        id_col = None
+        for candidate in ("incident_num", "service_request_id"):
+            if candidate in df.columns:
+                id_col = candidate
+                break
+        if id_col:
+            before = len(df)
+            df = df.drop_duplicates(subset=[id_col])
+            if before > len(df):
+                log(f"    {year}: dropped {before - len(df)} duplicate rows by {id_col}")
+
+        if dcol not in df.columns:
+            log(f"    SKIP {year}: no {dcol} column (have {list(df.columns)})")
+            continue
+
+        dt = pd.to_datetime(df[dcol], errors="coerce", format="mixed")
+        ok = dt.notna() & (dt.dt.year >= year_from) & (dt.dt.date <= TODAY)
+        df, dt = df[ok], dt[ok]
+
+        a.yearly.update(dt.dt.year.value_counts().to_dict())
+        mdt = dt[dt.dt.year >= MONTH_FROM]
+        a.monthly.update(mdt.dt.strftime("%Y-%m").value_counts().to_dict())
+
+        if len(dt):
+            hi = dt.max().date().isoformat()
+            a.last = max(a.last or hi, hi)
+
+        ly = dt.dt.year == LFY
+        if ly.any() and dt[ly].dt.hour.nunique() > 1:
+            w = (dt[ly].dt.dayofweek + 1) % 7
+            a.heat.update(Counter(zip(w.tolist(), dt[ly].dt.hour.tolist())))
+            a.has_heat = True
+
+        if ccol in df.columns:
+            for y in (LFY, LFY - 1):
+                sel = df.loc[dt.dt.year == y, ccol].dropna().astype(str).str.strip()
+                a.top[y].update(sel[sel != ""].value_counts().to_dict())
+            cats = df[ccol].dropna().astype(str).str.strip()
+            years_col = dt.dt.year
+            for cat, yr in zip(cats, years_col):
+                if cat:
+                    a.cat_yearly[cat][int(yr)] += 1
+
+        sources.append({"name": f"{year}", "url": url})
+        log(f"    {year}: {ok.sum()} rows")
+
+    return a, sources
+
+
 # ---------------------------------------------------------------- output
 
 
@@ -571,6 +705,8 @@ def build_city(c: dict) -> dict:
 
     if c.get("ckan"):
         items = SJ_STREAMS.items()
+    elif c.get("csv_yearly"):
+        items = [(k, v["stream"]) for k, v in SD_STREAMS.items()]
     else:
         items = c["streams"].items()
 
@@ -579,6 +715,8 @@ def build_city(c: dict) -> dict:
         try:
             if c.get("ckan"):
                 a, sources = agg_sj_stream(key)
+            elif c.get("csv_yearly"):
+                a, sources = agg_sd_stream(key)
             else:
                 a, sources = Agg(), []
                 for s in st.sources:
